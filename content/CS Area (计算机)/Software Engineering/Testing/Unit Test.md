@@ -73,16 +73,94 @@ flowchart LR
 
 Fowler 在 *Mocks Aren't Stubs* 里把前者称为 state verification、后者称为 behavior verification，并区分了 classical 与 mockist 两种测试风格。优先验证 observable outcome；只有调用本身构成 contract 时，才严格验证 interaction。
 
-## Example
+## Examples
 
-对于 retry delay，可以直接验证：
+下面的代码在 pytest 9.2 上运行通过（5 passed）。
 
-- attempt 增加时 delay 不减小；
-- delay 不超过 cap；
-- jitter 在允许范围内；
-- non-retryable error 不产生下一次 delay。
+### Pure logic: retry delay
 
-不需要真的等待数秒，也不需要启动 worker。
+被测代码，把随机源作为参数传入，测试就不需要依赖真随机，也不需要真的等待：
+
+```python
+# retry.py
+import random
+
+def retry_delay(attempt: int, base: float = 1.0, cap: float = 30.0,
+                jitter: float = 0.0, rng=random.random) -> float:
+    if attempt < 1:
+        raise ValueError("attempt starts at 1")
+    delay = min(cap, base * 2 ** (attempt - 1))
+    return delay + delay * jitter * rng()
+```
+
+```python
+# test_retry.py
+import pytest
+from retry import retry_delay
+
+def test_delay_doubles_until_cap():
+    assert [retry_delay(a) for a in (1, 2, 3, 4)] == [1, 2, 4, 8]
+    assert retry_delay(10) == 30.0          # capped
+
+def test_delay_never_decreases():
+    delays = [retry_delay(a) for a in range(1, 20)]
+    assert delays == sorted(delays)
+
+def test_jitter_is_bounded():
+    # stub the random source: always the maximum, then always the minimum
+    assert retry_delay(3, jitter=0.5, rng=lambda: 1.0) == 4 * 1.5
+    assert retry_delay(3, jitter=0.5, rng=lambda: 0.0) == 4
+
+def test_invalid_attempt_is_rejected():
+    with pytest.raises(ValueError):
+        retry_delay(0)
+```
+
+这四个测试覆盖了 delay 单调不减、不超过 cap、jitter 有界、非法输入被拒绝，不需要等待数秒，也不需要启动 worker。`lambda: 1.0` 是一个 **stub**。
+
+### A spy: state verification and behavior verification
+
+```python
+# notify.py
+def notify_overdue(invoices, email_client, today):
+    sent = 0
+    for inv in invoices:
+        if not inv["paid"] and inv["due"] < today:
+            email_client.send(to=inv["customer"], subject=f"Invoice {inv['id']} is overdue")
+            sent += 1
+    return sent
+```
+
+```python
+# test_notify.py
+import datetime as dt
+from notify import notify_overdue
+
+class SpyEmail:                        # a spy: a stub that also records how it was called
+    def __init__(self): self.calls = []
+    def send(self, **kw): self.calls.append(kw)
+
+def test_only_overdue_unpaid_invoices_are_notified():
+    today = dt.date(2025, 3, 10)
+    invoices = [
+        {"id": 1, "customer": "a@x", "due": dt.date(2025, 3, 1),  "paid": False},  # overdue
+        {"id": 2, "customer": "b@x", "due": dt.date(2025, 3, 1),  "paid": True},   # already paid
+        {"id": 3, "customer": "c@x", "due": dt.date(2025, 3, 20), "paid": False},  # not due yet
+    ]
+    email = SpyEmail()
+    assert notify_overdue(invoices, email, today) == 1                          # state verification
+    assert email.calls == [{"to": "a@x", "subject": "Invoice 1 is overdue"}]    # behavior verification
+```
+
+第一个断言检查返回值（state），第二个检查协作者被怎样调用（behavior）。这里发邮件本身就是对外的副作用，所以验证调用是合理的；如果只是内部实现步骤，就不应该验证交互。
+
+## Allowed Values
+
+| 测试替身 | 本例对应 |
+| --- | --- |
+| Stub | `rng=lambda: 1.0`，返回预设值 |
+| Spy | `SpyEmail`，记录调用 |
+| Fake | 例如 in-memory database（见 [[Integration Test]] 的取舍） |
 
 ## Gotchas
 

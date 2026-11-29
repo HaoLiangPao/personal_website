@@ -60,6 +60,66 @@ Fowler 提醒“integration test”这个词已经被用得很模糊，很多人
 
 像 Testcontainers 这样的工具可以为测试提供一次性的、轻量的数据库、消息代理或任何能跑在 Docker 容器里的依赖实例：测试运行时创建容器，结束后删除，用代码定义测试依赖，省去复杂的环境配置。
 
+## Examples
+
+下面的例子用 SQLite 做演示，在 pytest 9.2 上运行通过（3 passed）。它展示的是**验证模式**，不是推荐用 SQLite 代替生产数据库，取舍见 Gotchas。
+
+### Persist, then read back through a separate connection
+
+```python
+# repo.py
+import sqlite3
+
+class OrderRepo:
+    def __init__(self, path):
+        self.conn = sqlite3.connect(path)
+        self.conn.execute("""CREATE TABLE IF NOT EXISTS orders(
+            id TEXT PRIMARY KEY, amount_cents INTEGER NOT NULL CHECK(amount_cents > 0))""")
+        self.conn.execute("CREATE TABLE IF NOT EXISTS audit(order_id TEXT, event TEXT)")
+
+    def create(self, order_id, amount_cents):
+        with self.conn:                       # one transaction: commit or roll back both inserts
+            self.conn.execute("INSERT INTO orders VALUES (?, ?)", (order_id, amount_cents))
+            self.conn.execute("INSERT INTO audit VALUES (?, 'created')", (order_id,))
+```
+
+```python
+# test_repo.py
+import sqlite3, pytest
+from repo import OrderRepo
+
+@pytest.fixture
+def db_path(tmp_path):                      # an isolated database file per test
+    return str(tmp_path / "test.db")
+
+def read_all(path, sql):                    # read back through a SEPARATE connection
+    c = sqlite3.connect(path)
+    try: return c.execute(sql).fetchall()
+    finally: c.close()
+
+def test_create_persists_order_and_audit_atomically(db_path):
+    OrderRepo(db_path).create("o-1", 1250)
+    assert read_all(db_path, "SELECT id, amount_cents FROM orders") == [("o-1", 1250)]
+    assert read_all(db_path, "SELECT order_id, event FROM audit") == [("o-1", "created")]
+
+def test_duplicate_id_is_rejected_and_nothing_extra_is_written(db_path):
+    repo = OrderRepo(db_path)
+    repo.create("o-1", 1250)
+    with pytest.raises(sqlite3.IntegrityError):
+        repo.create("o-1", 999)
+    assert read_all(db_path, "SELECT count(*) FROM orders") == [(1,)]
+    assert read_all(db_path, "SELECT count(*) FROM audit") == [(1,)]    # rolled back too
+
+def test_non_positive_amount_violates_schema_constraint(db_path):
+    with pytest.raises(sqlite3.IntegrityError):
+        OrderRepo(db_path).create("o-2", 0)
+```
+
+这些测试验证的是 unit test 看不到的事：
+- **真实的 schema 约束**（主键、`CHECK`）确实生效；
+- **事务**：第二个测试里重复插入失败后，`audit` 表里也没有多出一行；
+- **读回持久化结果**，而不是只看函数没抛异常。
+
 ## Test Environment
 
 可靠的 integration suite 应管理自己的数据生命周期：

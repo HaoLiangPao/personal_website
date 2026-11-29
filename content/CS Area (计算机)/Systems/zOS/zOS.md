@@ -15,7 +15,7 @@ Working with zOS requires a lot of experience and those are hard to gain at the 
 
 ## Tips
 ### Encoding Issues
-The [[Encoding]] of zOS and Linux are very different where zOS uses `IBM-1047` also known as `EBCDIC`. Where the Linux uses `UTF-8` / `ISO8859-1` also known as `ASCII`.
+The encoding of zOS and Linux are very different where zOS uses `IBM-1047` also known as `EBCDIC`. Where the Linux uses `UTF-8` / `ISO8859-1` also known as `ASCII`.
 
 #### Manual Options
 So if you are transferring files from linux to zOS, please either change the tag before scp or convert it with [[Bash#iconv]] once the files are on zOS.

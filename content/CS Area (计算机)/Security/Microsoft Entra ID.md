@@ -29,6 +29,38 @@ Microsoft Entra ID（原 Azure Active Directory / Azure AD）是 Microsoft 的 c
 | 同意 | Consent | 用户或管理员授权应用访问其数据 |
 | 目录对象 ID | Object ID（`oid`） | 用户或服务主体的不可变标识 |
 
+## Examples
+
+### v1.0 vs v2.0 access tokens
+
+同一类 token 在两个版本里的差异（来自 Microsoft 官方示例 token）：
+
+| 项目 | v1.0 | v2.0 |
+| --- | --- | --- |
+| `iss` | `https://sts.windows.net/<tid>/` | `https://login.microsoftonline.com/<tid>/v2.0` |
+| `aud` | client ID 或资源 URI | 总是 API 的 client ID |
+| 调用方应用 | `appid`（及 `appidacr`） | `azp`（及 `azpacr`） |
+| `ver` | `"1.0"` | `"2.0"` |
+| 发现文档 | `https://login.microsoftonline.com/{tenant}/.well-known/openid-configuration` | `https://login.microsoftonline.com/{tenant}/v2.0/.well-known/openid-configuration` |
+
+### Choosing the version
+
+在 API 的应用注册（manifest）里设置 `requestedAccessTokenVersion`：
+
+```json
+"requestedAccessTokenVersion": 2
+```
+
+## Allowed Values
+
+| `requestedAccessTokenVersion` | 签发的 token |
+| --- | --- |
+| `null` | v1.0 |
+| `1` | v1.0 |
+| `2` | v2.0 |
+
+Entra 支持从任意版本的端点签发任意版本的 token：版本由 API 的这个设置决定，与 client 调用 v1.0 还是 v2.0 端点无关。
+
 ## Role in an API Flow
 
 ```mermaid

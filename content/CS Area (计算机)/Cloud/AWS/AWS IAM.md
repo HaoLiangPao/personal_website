@@ -30,6 +30,66 @@ AWS Identity and Access Management（IAM）控制 AWS principals 对 AWS resourc
 | 角色 / 执行角色 | Role / Execution Role | 可被扮演的身份；服务以它的权限运行，如 Lambda execution role |
 | SigV4 | Signature Version 4 | 用 AWS 凭证对请求签名的方式 |
 
+## Examples
+
+### An identity-based policy
+
+官方示例：允许对某个 S3 桶里的对象读写。`Statement` 里每一条有 `Effect`、`Action`、`Resource`：
+
+```json
+{
+    "Version": "2012-10-17",
+    "Statement": [
+        {
+            "Sid": "ListObjectsInBucket",
+            "Effect": "Allow",
+            "Action": ["s3:ListBucket"],
+            "Resource": ["arn:aws:s3:::bucket-name"]
+        },
+        {
+            "Sid": "AllObjectActions",
+            "Effect": "Allow",
+            "Action": "s3:*Object",
+            "Resource": ["arn:aws:s3:::bucket-name/*"]
+        }
+    ]
+}
+```
+
+| 元素 | 含义 |
+| --- | --- |
+| `Version` | 策略语言版本，用 `2012-10-17` |
+| `Sid` | 语句标识，可选 |
+| `Effect` | `Allow` 或 `Deny` |
+| `Action` | 允许或拒绝的操作，可以用通配符：`s3:*Object` 匹配 `GetObject`、`PutObject`、`DeleteObject` 等 |
+| `Resource` | 作用的资源 ARN；桶本身和桶里的对象是两个不同的资源（`bucket-name` 与 `bucket-name/*`） |
+
+### A role's trust policy
+
+信任策略决定**谁可以扮演**这个角色。官方示例：允许 EC2 服务扮演（给 Lambda 用的执行角色，`Principal` 换成对应的服务主体，如 `lambda.amazonaws.com`）：
+
+```json
+{
+  "Version": "2012-10-17",
+  "Statement": {
+    "Effect": "Allow",
+    "Principal": { "Service": "ec2.amazonaws.com" },
+    "Action": "sts:AssumeRole"
+  }
+}
+```
+
+一个角色通常有两类策略：信任策略（谁能扮演）和权限策略（扮演之后能做什么）。
+
+## Allowed Values
+
+| 元素 | 取值 |
+| --- | --- |
+| `Effect` | `Allow`、`Deny` |
+| `Version` | `2012-10-17`（当前使用的版本） |
+| `Action` / `Resource` | 字符串或字符串数组；多个值时用 JSON 数组，如 `"Action": ["ec2:Describe*", "ec2:List*"]` |
+| `Principal`（信任策略和资源策略） | 如 `{"Service": "ec2.amazonaws.com"}` |
+
 ## In an API Architecture
 
 - API Gateway execution role 是否能调用某个 backend。
@@ -87,3 +147,5 @@ flowchart TD
 
 - [What is IAM](https://docs.aws.amazon.com/IAM/latest/UserGuide/introduction.html)
 - [Policy evaluation logic](https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_evaluation-logic.html)
+- [Grant read and write access to S3 bucket objects (example policy)](https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_examples_s3_rw-bucket.html)
+- [Create a role for an AWS service (trust policy example)](https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_create_for-service.html)

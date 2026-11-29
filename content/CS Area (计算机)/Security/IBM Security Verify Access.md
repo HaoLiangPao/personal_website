@@ -30,6 +30,88 @@ IBM Security Access Manager（iSAM/ISAM）是旧称；官方文档现在把相�
 | 持有者令牌 | Bearer Token | 谁持有就能用的 token |
 | 联合 | Federation | 信任上游 IdP 的认证结果 |
 
+## Examples
+
+IBM 文档说明 IBM Application Gateway（IAG）可以接收请求头里的 OAuth Bearer token，并调用 OAuth introspection 端点验证它。introspection 的协议是 RFC 7662，下面的示例来自该 RFC。
+
+### Introspection request
+
+资源服务器（这里是网关）自己带着凭据，把 token 交给授权服务器询问：
+
+```http
+POST /introspect HTTP/1.1
+Host: server.example.com
+Accept: application/json
+Content-Type: application/x-www-form-urlencoded
+Authorization: Bearer 23410913-abewfq.123483
+
+token=2YotnFZFEjr1zCsicMWpAA
+```
+
+### Introspection response: active token
+
+```json
+{
+  "active": true,
+  "client_id": "l238j323ds-23ij4",
+  "username": "jdoe",
+  "scope": "read write dolphin",
+  "sub": "Z5O3upPC88QrAjx00dis",
+  "aud": "https://protected.example.net/resource",
+  "iss": "https://server.example.com/",
+  "exp": 1419356238,
+  "iat": 1419350238,
+  "extension_field": "twenty-seven"
+}
+```
+
+### Introspection response: inactive token
+
+token 已过期、被撤销、不存在，或资源服务器无权查询它时，授权服务器返回：
+
+```json
+{
+  "active": false
+}
+```
+
+按规范，不活动的 token 不应附带其他信息（包括失效原因）。
+
+### What IAG needs to act as an OIDC relying party
+
+IBM 文档列出把 IAG 配置为 Verify Identity Access 的 OIDC RP 时需要的信息：
+
+| 项目 | 说明 |
+| --- | --- |
+| Discovery Endpoint | OP 的发现文档地址 |
+| Client ID | 在 OP 注册时分配 |
+| Client Secret | 与 Client ID 配套 |
+| CA certificate | OP 的 CA 证书，用于信任它 |
+
+## Allowed Values
+
+### Introspection response fields (RFC 7662)
+
+| 字段 | 含义 |
+| --- | --- |
+| `active` | 必需。token 当前是否有效 |
+| `scope` | 空格分隔的 scope |
+| `client_id` | 请求该 token 的客户端 |
+| `username` | 资源所有者的可读标识 |
+| `token_type` | token 类型，如 `Bearer` |
+| `exp` / `iat` / `nbf` | 过期、签发、生效时间（Unix 秒） |
+| `sub` / `aud` / `iss` / `jti` | 主体、受众、签发者、token ID |
+
+响应可以被资源服务器缓存以降低延迟，代价是授权判断所依据的信息不再实时。
+
+### Flows IBM describes for OIDC
+
+| 流程 | IBM 文档的说明 |
+| --- | --- |
+| Authorization Code | IAG 的默认和推荐流程，要求 IAG 容器能直连 OP |
+| Implicit | 无法直连时可用，但不推荐，被视为安全最佳实践里的反模式 |
+| Hybrid | IAG 不支持 |
+
 ## Possible Roles
 
 - 作为 [[Identity Provider]] / OIDC Provider。
@@ -67,3 +149,4 @@ IBM 文档提醒，OIDC 的 Implicit flow 现在被视为安全最佳实践里�
 ## Sources
 
 - [IBM Verify Identity Access — Application Gateway: OIDC and OAuth introspection](https://docs.verify.ibm.com/gateway/docs/verify-access)
+- [RFC 7662 — OAuth 2.0 Token Introspection](https://www.rfc-editor.org/rfc/rfc7662.html)

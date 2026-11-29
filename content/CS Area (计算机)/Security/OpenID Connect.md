@@ -28,6 +28,107 @@ OpenID Connect（OIDC）是在 [[OAuth 2.0]] 之上增加身份认证语义的�
 | 随机数 | `nonce` | 绑定请求与 ID token，防止重放 |
 | `openid` 范围 | `openid` scope | 请求 OIDC 认证所必须的 scope |
 
+## Examples
+
+以下是 OpenID Connect Core 的官方示例。
+
+### Authentication request
+
+和 OAuth 的授权请求相比，关键区别是 `scope` 里必须有 `openid`：
+
+```http
+GET /authorize?
+    response_type=code
+    &scope=openid%20profile%20email
+    &client_id=s6BhdRkqt3
+    &state=af0ifjsldkj
+    &redirect_uri=https%3A%2F%2Fclient.example.org%2Fcb HTTP/1.1
+Host: server.example.com
+```
+
+### Token response with an ID token
+
+用授权码换 token 后，响应里除了 access token，还有 `id_token`（一个 JWT，下面截断）：
+
+```json
+{
+  "access_token": "SlAV32hkKG",
+  "token_type": "Bearer",
+  "refresh_token": "8xLOxBtZp8",
+  "expires_in": 3600,
+  "id_token": "eyJhbGciOiJSUzI1NiIsImtpZCI6IjFlOWdkazcifQ.ewogImlzc..."
+}
+```
+
+### Claims inside an ID token
+
+解码后的 ID token claims（官方示例）：
+
+```json
+{
+  "iss": "https://server.example.com",
+  "sub": "24400320",
+  "aud": "s6BhdRkqt3",
+  "nonce": "n-0S6_WzA2Mj",
+  "exp": 1311281970,
+  "iat": 1311280970,
+  "auth_time": 1311280969,
+  "acr": "urn:mace:incommon:iap:silver"
+}
+```
+
+| Claim | 含义 |
+| --- | --- |
+| `iss` | OP 的 issuer 标识 |
+| `sub` | 用户在该 issuer 下的唯一标识 |
+| `aud` | 必须包含 Client 的 `client_id` |
+| `nonce` | 授权请求里发送的 nonce，必须原样出现并核对 |
+| `exp` / `iat` | 过期时间 / 签发时间（Unix 秒） |
+| `auth_time` | 用户完成认证的时间 |
+| `acr` | 认证上下文类别，表示认证强度 |
+
+### Discovery document
+
+OP 在 `/.well-known/openid-configuration` 发布 metadata，Microsoft Entra 的实际输出（节选）：
+
+```json
+{
+  "issuer": "https://login.microsoftonline.com/{tenantid}/v2.0",
+  "authorization_endpoint": "https://login.microsoftonline.com/common/oauth2/v2.0/authorize",
+  "token_endpoint": "https://login.microsoftonline.com/common/oauth2/v2.0/token",
+  "jwks_uri": "https://login.microsoftonline.com/common/discovery/v2.0/keys",
+  "userinfo_endpoint": "https://graph.microsoft.com/oidc/userinfo",
+  "response_types_supported": ["code", "id_token", "code id_token", "id_token token"],
+  "scopes_supported": ["openid", "profile", "email", "offline_access"]
+}
+```
+
+## Allowed Values
+
+### Scopes
+
+| `scope` | 作用 |
+| --- | --- |
+| `openid` | 必须有，表示这是 OIDC 认证请求 |
+| `profile` | 请求姓名等基本资料 claims |
+| `email` | 请求邮箱相关 claims |
+| `offline_access` | 请求能在用户离线时刷新的 refresh token（Entra 的 `scopes_supported` 里也列出了它） |
+
+OIDC 还定义了 `address`、`phone` 等标准 scope。
+
+### Response types seen above
+
+| `response_type` | 说明 |
+| --- | --- |
+| `code` | Authorization Code 流程，推荐 |
+| `id_token` | 直接在重定向里返回 ID token |
+| `id_token token` | 返回 ID token 和 access token |
+| `code id_token` | Hybrid 流程 |
+
+### Required claims in an ID token
+
+`iss`、`sub`、`aud`、`exp`、`iat` 是必需的；请求里带了 `nonce` 时，ID token 里也必须有 `nonce`。
+
 ## Authorization Code Flow with ID Token
 
 ```mermaid

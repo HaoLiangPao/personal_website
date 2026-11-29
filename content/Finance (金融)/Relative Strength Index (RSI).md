@@ -24,5 +24,8 @@ $$
 - $RSI < 30$ indicates over sold
 - $RSI > 70$ indicates over bought
 
+## Connections
+- 总览：[[Technical Analysis]]；与 [[Bollinger Bands (BB)]] 同属均值回归类，常配合使用（BB 看位置，RSI 看速度）
+
 ## Reference
 - [Fidelity Investment Article](https://www.fidelity.com/learning-center/trading-investing/technical-analysis/technical-indicator-guide/RSI)

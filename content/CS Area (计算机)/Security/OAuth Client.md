@@ -27,6 +27,67 @@ OAuth Client 是代表用户或自身向 Authorization Server 请求 token、再
 | 重定向 URI | Redirect URI | 授权完成后回调的地址，需预先注册 |
 | 后端代理前端 | BFF（Backend for Frontend） | 在服务端保存机密并为浏览器管理 session 的后端 |
 
+## Examples
+
+### Confidential client: HTTP Basic authentication
+
+机密客户端向 token 端点证明身份时，可以用 HTTP Basic：`Authorization: Basic ` 加上 `client_id:client_secret` 的 Base64。RFC 6749 示例里的值解码后就是 `s6BhdRkqt3:gX1fBat3bV`：
+
+```http
+POST /token HTTP/1.1
+Host: server.example.com
+Authorization: Basic czZCaGRSa3F0MzpnWDFmQmF0M2JW
+Content-Type: application/x-www-form-urlencoded
+
+grant_type=authorization_code&code=SplxlOBeZQQYbYS6WxSbIA
+&redirect_uri=https%3A%2F%2Fclient%2Eexample%2Ecom%2Fcb
+```
+
+也可以把凭据放进请求体（RFC 6749 示例，这里是 refresh token 请求）：
+
+```text
+grant_type=refresh_token&refresh_token=tGzv3JOkF0XG5Qx2TlKWIA&client_id=s6BhdRkqt3&client_secret=7Fjfp0ZBr1KtDRbnfVdmIw
+```
+
+### Public client: no secret, PKCE instead
+
+SPA 和移动 App 无法保管 secret，token 请求里不带 `client_secret`，而是带 PKCE 的 `code_verifier`（值取自 RFC 7636 附录 B，其余按 RFC 6749 的授权码请求参数拼出）：
+
+```text
+grant_type=authorization_code&code=SplxlOBeZQQYbYS6WxSbIA
+&redirect_uri=https%3A%2F%2Fclient%2Eexample%2Ecom%2Fcb
+&client_id=s6BhdRkqt3
+&code_verifier=dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk
+```
+
+### Redirect URI must match exactly
+
+RFC 9700 要求授权服务器对重定向 URI 做**精确字符串匹配**（原生应用的 localhost 端口除外）。例如注册的是 `https://client.example.com/cb`，下面是按这条规则推出的结果（说明用途的例子）：
+
+| 请求里的 `redirect_uri` | 结果 |
+| --- | --- |
+| `https://client.example.com/cb` | 匹配 |
+| `https://client.example.com/cb/` | 不匹配（多了结尾的 `/`） |
+| `https://client.example.com/cb?x=1` | 不匹配（多了查询参数） |
+| `https://evil.example.com/cb` | 不匹配 |
+
+## Allowed Values
+
+### Client types（RFC 6749）
+
+| 类型 | 定义 |
+| --- | --- |
+| `confidential` | 能保持凭据机密性，或能用其他方式安全地认证自己 |
+| `public` | 无法保持凭据的机密性 |
+
+### Client authentication to the token endpoint
+
+| 方式 | 写法 | 适用 |
+| --- | --- | --- |
+| HTTP Basic | `Authorization: Basic base64(client_id:client_secret)` | 机密客户端 |
+| 请求体参数 | `client_id=...&client_secret=...` | 机密客户端 |
+| 不认证 | 只带 `client_id`（加 PKCE） | 公共客户端 |
+
 ## Client Types
 
 | Type | Secret handling | Typical flow |

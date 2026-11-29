@@ -57,6 +57,53 @@ Google 用资源限制来给测试分级，称为 Small、Medium、Large：
 
 Google 的说法：Small 大致等价于 unit test，Large 等价于 end-to-end 或 system test，Medium 是验证两层之间能否通信的 integration test。这种分级的好处是工具能强制执行这些限制。它是按**资源**划分，与按**范围**划分是不同的维度，二者经常对应但并不总是一一对应。
 
+## Examples
+
+### Describing one test along three dimensions
+
+| 测试 | Scope | Objective | Tool |
+| --- | --- | --- | --- |
+| `test_discount_rule`（参数化） | unit | correctness | pytest |
+| `test_quote_is_persisted_and_duplicate_id_rejected` | integration | correctness | pytest + 真实 SQLite |
+| `test_response_shape_matches_the_published_contract` | contract | compatibility | pytest |
+| `test_post_quote_end_to_end` | E2E | regression（关键路径） | pytest + 本地 HTTP 服务 |
+| 对 `/quotes` 持续 5 分钟压测 | system | performance | load generator |
+
+同一个 Scope 可以服务不同 Objective（unit test 既可以是 correctness，也可以是 regression）；同一个 Tool（pytest）可以同时跑 unit、integration、E2E。
+
+### Using markers to select along a dimension
+
+pytest 的 marker 可以把 Scope 变成可执行的选择条件（pytest 9.2 实测）：
+
+```bash
+$ pytest -m unit                                   # 4 passed, 3 deselected
+$ pytest -m "not e2e"                              # 6 passed, 1 deselected
+$ pytest --collect-only -q -m "unit or integration"
+test_layers.py::test_discount_rule[1000-SAVE10-900]
+test_layers.py::test_discount_rule[1000--1000]
+test_layers.py::test_discount_rule[1000-UNKNOWN-1000]
+test_layers.py::test_discount_rule[0-SAVE10-0]
+test_layers.py::test_quote_is_persisted_and_duplicate_id_rejected
+5/7 tests collected (2 deselected)
+```
+
+### A precise description
+
+```text
+Vague:   "我们有自动化测试"
+Precise: "API-level compatibility test against staging, run on every PR"
+         scope = contract/API   objective = compatibility   environment = staging   frequency = every PR
+```
+
+## Allowed Values
+
+| 维度 | 常见取值 |
+| --- | --- |
+| Scope | unit、integration、contract、E2E / system |
+| Objective | correctness、regression、performance、security、reliability、compatibility |
+| Tool | pytest、browser runner、load generator、LangSmith 等 |
+| Google 的 Size | Small、Medium、Large（见上方表格） |
+
 ## Why This Matters
 
 如果把工具误当成测试层级，就容易产生虚假的二选一：

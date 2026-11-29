@@ -23,8 +23,8 @@ Now why would anyone trust someone like you with their wealth?
 
 ### Goals
 Obvious your goal as a hedge fund manager is to make money. Things can be a little more nuanced than that, though. Some common goals that are helpful in attracting investors include:
-- **Beating a benchmark**: if our portfolio can consistently beat the **S&P 500** by choosing the best-performing stocks of the bunch, that can be a good and convincing benchmark.
-- **Absolute return**: no matter what happens, we want a way to ensure a positive return overall. This is typically accomplished by “going long” (investing long-term) on good stocks and “selling short” (betting on declines on bad stocks in the short-term) on bad stocks. We’ll discuss shorting later. （追涨杀跌）
+- **Beating a benchmark** ([[Benchmark]]): if our portfolio can consistently beat the **S&P 500** by choosing the best-performing stocks of the bunch, that can be a good and convincing benchmark.
+- **Absolute return**: no matter what happens, we want a way to ensure a positive return overall. This is typically accomplished by “going long” (investing long-term) on good stocks and “selling short” (betting on declines on bad stocks in the short-term, see [[Short Selling]]) on bad stocks. We’ll discuss shorting later. （追涨杀跌）
 
 Your choice of goal as a hedge fund manager should depend on your experience and expertise. For example, if you’re really good at picking stocks in emerging markets overseas, your best bet is targeting beating an index that tracks a similar investment strategy.
 
@@ -32,9 +32,11 @@ Your choice of goal as a hedge fund manager should depend on your experience and
 Given these goals, how can we measure our fund to see if our portfolio meets them? Well we already discussed quite a few metrics in the previous minicourse. 
 
 Some reliable and convincing metrics are:
-- Cumulative returns,
-- volatility, 
-- and a measurement of the risk / reward (like the Sharpe ratio)
+- Cumulative returns ([[Returns]]),
+- volatility ([[Volatility]]), 
+- and a measurement of the risk / reward (like the Sharpe ratio, [[Sharpe Ratio]])
+
+跑赢市场的部分用 [[Alpha and Beta]] 衡量；回测时要考虑 [[Transaction Costs]]。
 
 ### Architecture
 
@@ -47,5 +49,5 @@ The current prices constitute a real portfolio. The trading algorithm uses that 
 There are complexities in this “progress-making” process: 
 - if your target portfolio wants 10,000 shares of $AAPL, buying those 10,000 shares outright would be detrimental to our portfolio and probably make us change our target portfolio midway. 
 - This is because buying such a large quantity of shares will make the price rise as the market price goes up to meet demand. 
-*Hence there is a financial benefit to incrementally reaching the target portfolio with minimal market effecets.*
+*Hence there is a financial benefit to incrementally reaching the target portfolio with minimal market effecets.* (这就是 [[Transaction Costs]] 里的 Market Impact；目标组合如何确定见 [[Portfolio Optimization]])
 

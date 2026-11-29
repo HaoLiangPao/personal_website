@@ -35,5 +35,7 @@ draft: true
 | 交接与收尾 | `round-closeout` | 收尾、交接、汇报 | 从做法新提炼 |
 | 理解代码 | `understand` | 为陌生代码库生成文档 | 现有 skill 原样复制 |
 | 知识整理 | `atomic-note-review` | 审核并改写原子笔记：核对事实、中英文术语表、配图、出处 | 从 CS Area 改写实战提炼 |
+| 知识整理 | `garden-harvest` | 把对话收割成原子笔记，维护学习者画像和待写清单 | 从 Claudian 协作复盘提炼 |
+| 知识整理 | `garden-audit` | 图谱审计：薄弱枢纽、孤岛、缺失链接、跨领域 spark | 从 2026-11-28 图谱审计提炼 |
 
-「新提炼」的 skill 和所有角色文件还没有以这种形式实际运行过，第一次用时要留意。`atomic-note-review` 的脚本在 `~/.claude/skills/atomic-note-review/scripts/`，本目录只保存说明文件。
+「新提炼」的 skill 和所有角色文件还没有以这种形式实际运行过，第一次用时要留意。实际在用的全局规则、agent 和 skill 放在 vault 的隐藏目录 `.claude/user/`（git 跟踪，`~/.claude` 里是指向它们的链接，说明见 `.claude/README.md`）。本目录是给网站用的文档副本。

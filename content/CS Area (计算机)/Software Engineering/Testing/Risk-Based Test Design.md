@@ -60,6 +60,36 @@ flowchart LR
 | 高并发下超时或资源耗尽 | Load/performance test | 功能样例无法代表容量风险 |
 | 新版本部署后指标恶化 | [[Canary Deployment]] + [[Observability]] | 需要受控真实流量和回滚门槛 |
 
+## Examples
+
+### A worked risk register
+
+场景（示意）：一个“上传文档，后台异步处理，前端轮询结果”的功能。按 Workflow 的步骤列出 failure mode、风险等级，并选择最低成本的测试边界。表里的等级是示意用的 H / M / L 判断，不是计算结果：
+
+| # | Failure mode | Likelihood | Impact | Detectability | 主测试层 | Oracle（怎么判断对错） |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | 文件类型/大小校验写错，放进了不该放的文件 | M | H（安全） | L（上线后才看到） | [[Unit Test]]，参数化覆盖边界值 | 精确期望值 |
+| 2 | 同一个文件被重复投递，结果被处理两次 | H（队列至少一次投递） | H（重复数据） | L | [[Integration Test]]，真实队列和数据库 | 不变量：同一 document_id 只产生一条结果 |
+| 3 | 状态只能向前，不能从 `completed` 回到 `processing` | M | M | M | [[Unit Test]] | 不变量：状态机的合法转移 |
+| 4 | 用户 A 轮询到用户 B 的结果 | L | H（越权） | L | [[Integration Test]] 加授权用例 | 不变量：结果只属于提交者 |
+| 5 | 后台 worker 的输出字段名与前端期望不一致 | M | H | H（联调时才发现） | [[Contract Test]] | 契约文件 |
+| 6 | 整条链路因配置错误跑不通 | L | H | H | 1 条 [[End-to-End Test]]，关键路径 | `completed` 状态 + 结果可读取 |
+| 7 | 部署新版本后延迟恶化 | M | M | L | [[Canary Deployment]] + [[Observability]] | 指标阈值和回滚门槛 |
+
+读法：
+- **Impact 高且 Detectability 低**的风险（#1、#2、#4）最先投入，而且要选能稳定重现的层级。
+- **Detectability 高**的风险（#5、#6）可以只留少量测试，因为联调或部署时本来就很容易暴露。
+- #2 和 #6 都涉及“链路”，但保护的风险不同：前者用真实队列验证“重复投递的幂等性”，后者只证明“整条路径通”；E2E 不需要把 #1 到 #4 再跑一遍。
+
+### Deciding the run frequency
+
+```text
+每次 commit :  #1 #3  （unit，毫秒级）
+每个 PR     :  #2 #4 #5  （integration + contract）
+合并前/夜间 :  #6  （一条 E2E 关键路径）
+上线后      :  #7  （canary + 指标）
+```
+
 ## Primary Ownership by Layer
 
 一条业务规则应有一个主要测试层，其他层只验证它们新增的风险。

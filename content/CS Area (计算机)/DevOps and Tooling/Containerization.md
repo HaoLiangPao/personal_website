@@ -46,7 +46,7 @@ OCI 目前有三份规范：Runtime Specification（怎样运行解包后的 fil
 ## Tools and Platforms
 
 - [[Docker]]：构建和运行容器镜像。
-- [[Podman]]：无守护进程的容器工具。
+- Podman：无守护进程的容器工具。
 - [[Kubernetes]]：管理容器化工作负载的平台。
 - [[Amazon ECS]]：AWS 容器编排服务。
 - [[Amazon EKS]]：AWS 托管 Kubernetes。

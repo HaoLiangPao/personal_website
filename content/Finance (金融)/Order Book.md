@@ -318,6 +318,9 @@ $$ loss = current − purchase + premium $$
 
 We can take a similar position except with a write-put option called a **married put**
 
+> [!warning] 更正
+> **Married put** 是持股同时**买入**put（不是 write-put），见 [[Protective Put]]。
+
 ##### Butterfly
 The butterfly strategy embodies a combination of **options** that are ideal for when the market **goes sideways**. By “going sideways” we mean that the prices of our investments remain within a tight range for a certain period; fluctuations are minor and there are no breakouts or significant dips.
 
@@ -348,4 +351,10 @@ At different points in time, different calls can be worthless. For example, at t
 We’ve used four calls—two buys and two writes—to construct an exact profit-loss curve that we’re comfortable with given the prediction that the market will stay steady (not fluctuate much). This is just one example of using combinations of options to craft specific strategies.
 
 We could likewise spread out, compress, or dis-balance the butterfly by changing the spread between the calls.
+
+## Connections
+- 本笔记里的做空与期权已拆成原子笔记：[[Short Selling]]、[[Options Basics]]、[[Long Call]]、[[Long Put]]、[[Short Put]]、[[Short Call]]、[[Covered Call]]、[[Protective Put]]、[[Butterfly Spread]]；按观点选工具见 [[Options Strategy Map]]，杠杆见 [[Leverage]]
+- 下单与成交带来的成本（价差、冲击、佣金）：[[Transaction Costs]]
+- 做空是"绝对收益"目标的常见手段：[[Benchmark]]、[[Hedge Fund]]
+- 全图入口：[[Finance Overview]]
 

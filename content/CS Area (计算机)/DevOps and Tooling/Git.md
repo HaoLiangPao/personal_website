@@ -4,6 +4,8 @@ tags:
   - CS
 draft: false
 ---
+相关概念笔记见 [[Git/index|Git 概念笔记]]。
+
 ## Definition 
 
 

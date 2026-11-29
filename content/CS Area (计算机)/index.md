@@ -54,7 +54,7 @@ draft: true
 ## Areas
 - [[Cloud/index|Cloud]]: AWS
 - [[LLM and Agents/Best AI Practice/index|LLM and Agents]]: LangChain、LangGraph、RAG、Best AI Practice
-- AI and ML: ML、DL、RL
+- AI and ML: ML、DL、RL；[[AI and ML/Applied Machine Learning/index|Applied Machine Learning]]：实验案例、方法与复用流程（草稿）
 - Algorithms and Theory: CS6515
 - DevOps and Tooling: Docker、Kubernetes、Deployment、Jenkins、Git
 - Systems: OS、Linux、Networks、zOS

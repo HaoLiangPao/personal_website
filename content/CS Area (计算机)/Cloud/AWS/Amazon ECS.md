@@ -29,6 +29,64 @@ Amazon Elastic Container Service（ECS）是 AWS 的全托管容器编排服务�
 | 烘焙时间 | Bake Time | 流量切换后新旧版本同时运行的观察期 |
 | 生命周期钩子 | Lifecycle Hook | 在部署的特定阶段运行 Lambda 或暂停等待人工确认 |
 
+## Examples
+
+### A task definition
+
+官方的 Fargate Web 服务器示例（`command` 因过长而省略；`012345678910` 是占位账号）：
+
+```json
+{
+   "containerDefinitions": [
+      {
+         "essential": true,
+         "image": "public.ecr.aws/docker/library/httpd:2.4",
+         "logConfiguration": {
+            "logDriver": "awslogs",
+            "options": {
+               "awslogs-group": "/ecs/fargate-task-definition",
+               "awslogs-region": "us-east-1",
+               "awslogs-stream-prefix": "ecs"
+            }
+         },
+         "name": "sample-fargate-app",
+         "portMappings": [
+            { "containerPort": 80, "hostPort": 80, "protocol": "tcp" }
+         ]
+      }
+   ],
+   "cpu": "256",
+   "executionRoleArn": "arn:aws:iam::012345678910:role/ecsTaskExecutionRole",
+   "family": "fargate-task-definition",
+   "memory": "512",
+   "networkMode": "awsvpc",
+   "runtimePlatform": { "operatingSystemFamily": "LINUX" },
+   "requiresCompatibilities": ["FARGATE"]
+}
+```
+
+| 字段 | 含义 |
+| --- | --- |
+| `family` | 任务定义的名称，每次更新产生新的修订号 |
+| `containerDefinitions[].image` | 容器镜像 |
+| `containerDefinitions[].essential` | 为 `true` 时，这个容器停止会让整个任务停止 |
+| `portMappings` | 容器端口和主机端口映射 |
+| `logConfiguration` | 日志驱动，这里把日志发到 CloudWatch Logs（`awslogs`） |
+| `cpu` / `memory` | 任务级别的 CPU 和内存（Fargate 必须设置） |
+| `executionRoleArn` | ECS 拉镜像、写日志用的角色，见 [[AWS IAM]] |
+| `networkMode` | 网络模式；Fargate 要求 `awsvpc` |
+| `requiresCompatibilities` | 任务要求的运行方式；Fargate 的取值是 `FARGATE` |
+
+## Allowed Values
+
+| 字段 | Fargate 任务的取值 |
+| --- | --- |
+| `requiresCompatibilities` | `FARGATE` |
+| `networkMode` | `awsvpc`（Fargate 上必须使用） |
+| `runtimePlatform.operatingSystemFamily` | 如示例里的 `LINUX`；Windows 容器用 Windows 对应的取值，见官方 Fargate 参数页 |
+
+其他启动类型（EC2 等）的取值不同，以官方 task definition 参数页为准。
+
 ## Architecture Layers
 
 ```mermaid
@@ -96,3 +154,5 @@ flowchart LR
 - [Amazon ECS canary deployments](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/canary-deployment.html)
 - [CodeDeploy blue/green deployments for Amazon ECS](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/deployment-type-bluegreen.html)
 - [Deploy Amazon ECS services by replacing tasks (rolling update)](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/deployment-type-ecs.html)
+- [Example Amazon ECS task definitions](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/example_task_definitions.html)
+- [Amazon ECS task definition parameters for Fargate](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/task_definition_parameters.html)

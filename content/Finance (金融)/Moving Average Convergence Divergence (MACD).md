@@ -24,5 +24,8 @@ $$
 \text{Signal Line}(t) = EMA_{\text{signal}}(MACD(t))
 $$
 
+## Connections
+- 总览：[[Technical Analysis]]；EMA 是 [[Simple Moving Average (SMA)]] 的加权版本，对近期价格更敏感；趋势强弱见 [[Momentum]]
+
 ## Reference
 - https://www.incrediblecharts.com/indicators/macd.php

@@ -42,4 +42,8 @@ $$
 BB\%B(t) = \frac{P(t) - Lower\ Band(t)}{Upper\ Band(t) - Lower\ Band(t)}
 $$
 
+## Connections
+- 总览：[[Technical Analysis]]；带宽用到的 [[Volatility]]
+- 同属均值回归类：[[Relative Strength Index (RSI)]]、[[Commodity Channel Index (CCI)]]
+
 [^1]: John Bollinger, *Bollinger on Bollinger Bands* (McGraw-Hill, 2002)

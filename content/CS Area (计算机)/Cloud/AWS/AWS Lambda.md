@@ -38,6 +38,105 @@ AWS Lambda 是无服务器（serverless）计算服务：应用提供代码，AW
 | 持久函数 | Durable Function | 带检查点、可运行最长一年的多步骤函数 |
 | 超时 | Timeout | 单次调用允许运行的最长时间 |
 
+## Examples
+
+### Event from an SQS standard queue
+
+[[Amazon SQS]] 事件源映射调用函数时，传给函数的 event 是一个批次（官方示例，这里节选一条消息；官方原示例有两条）：
+
+```json
+{
+  "Records": [
+    {
+      "messageId": "059f36b4-87a3-44ab-83d2-661975830a7d",
+      "receiptHandle": "AQEBwJnKyrHigUMZj6rYigCgxlaS3SLy0a...",
+      "body": "Test message.",
+      "attributes": {
+        "ApproximateReceiveCount": "1",
+        "SentTimestamp": "1545082649183",
+        "SenderId": "AIDAIENQZJOLO23YVJ4VO",
+        "ApproximateFirstReceiveTimestamp": "1545082649185"
+      },
+      "messageAttributes": {
+        "myAttribute": {
+          "stringValue": "myValue",
+          "stringListValues": [],
+          "binaryListValues": [],
+          "dataType": "String"
+        }
+      },
+      "md5OfBody": "e4e68fb7bd0e697a0ae8f1bb342846b3",
+      "eventSource": "aws:sqs",
+      "eventSourceARN": "arn:aws:sqs:us-east-2:123456789012:my-queue",
+      "awsRegion": "us-east-2"
+    }
+  ]
+}
+```
+
+`body` 是发送者放进去的字符串，所以如果发送的是 JSON，函数里要自己再解析一次。批次默认最多 10 条消息，可以用 batch window 让 Lambda 多攒一会儿再调用（最长 5 分钟）。
+
+### Event from an SQS FIFO queue
+
+FIFO 队列的记录在 `attributes` 里多了排序和去重相关字段（官方示例，节选）：
+
+```json
+"attributes": {
+  "ApproximateReceiveCount": "1",
+  "SentTimestamp": "1573251510774",
+  "SequenceNumber": "18849496460467696128",
+  "MessageGroupId": "1",
+  "SenderId": "AIDAIO23YVJENQZJOL4VO",
+  "MessageDeduplicationId": "1",
+  "ApproximateFirstReceiveTimestamp": "1573251510774"
+}
+```
+
+### Partial batch response
+
+批次里有一部分失败时，函数返回失败消息的 ID，只有它们会被重试（需要在事件源映射上开启 `ReportBatchItemFailures`）。官方示例：一个批次有 id1 到 id5，id2 和 id4 失败：
+
+```json
+{
+  "batchItemFailures": [
+    { "itemIdentifier": "id2" },
+    { "itemIdentifier": "id4" }
+  ]
+}
+```
+
+### Invoking asynchronously
+
+`--invocation-type Event` 表示异步调用，Lambda 把事件排进队列就返回（官方示例）：
+
+```bash
+aws lambda invoke \
+  --function-name my-function \
+  --invocation-type Event \
+  --cli-binary-format raw-in-base64-out \
+  --payload '{ "key": "value" }' response.json
+```
+
+命令的输出只有状态码，`response.json` 里没有函数结果：
+
+```json
+{
+  "StatusCode": 202
+}
+```
+
+## Allowed Values
+
+| 设置 | 取值 | 含义 |
+| --- | --- | --- |
+| `InvocationType` | `RequestResponse` | 同步调用，等待结果 |
+| | `Event` | 异步调用，立即返回 202 |
+| 异步 `MaximumRetryAttempts` | 0 到 2 | 函数出错时的重试次数，默认 2 |
+| 异步 `MaximumEventAgeInSeconds` | 最长 6 小时 | 事件在异步队列里最长保留多久 |
+| SQS 事件源 `FunctionResponseTypes` | `ReportBatchItemFailures` | 开启部分批次响应 |
+| 同步调用 payload | 6 MB | 请求和响应各自的上限 |
+| 异步调用 payload | 1 MB | |
+
 ## Three Compute Primitives
 
 | 维度 | Event Functions | Web Functions | MicroVMs |
@@ -207,3 +306,5 @@ AWS SAM 内置了对 CodeDeploy 的支持：设置 `AutoPublishAlias` 和 `Deplo
 - [CodeDeploy deployment configurations (Lambda)](https://docs.aws.amazon.com/codedeploy/latest/userguide/deployment-configurations.html)
 - [Deploying serverless applications gradually with AWS SAM](https://docs.aws.amazon.com/serverless-application-model/latest/developerguide/automating-updates-to-serverless-apps.html)
 - [Announcing 90-minute function timeout on Lambda Managed Instances](https://aws.amazon.com/blogs/compute/announcing-90-minute-function-timeout-on-aws-lambda-managed-instances/)
+- [Using Lambda with Amazon SQS (event examples)](https://docs.aws.amazon.com/lambda/latest/dg/with-sqs.html)
+- [Handling errors for an SQS event source (batchItemFailures)](https://docs.aws.amazon.com/lambda/latest/dg/services-sqs-errorhandling.html)

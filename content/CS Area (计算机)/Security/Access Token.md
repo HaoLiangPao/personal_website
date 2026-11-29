@@ -26,6 +26,114 @@ Access token 是 [[OAuth Client]] 提交给 Resource Server 的访问凭据。�
 | 令牌内省 | Token Introspection | Resource Server 向授权服务器询问 token 当前是否有效及其元数据（RFC 7662） |
 | 持有者令牌 | Bearer Token | 谁持有就能使用的 token |
 
+## Examples
+
+### A decoded v2.0 access token (Microsoft Entra)
+
+Microsoft 官方文档里的 v2.0 示例 token，解码 payload 后如下（官方示例，已去掉 `aio`、`uti`、`rh` 这几个不透明字段）：
+
+```json
+{
+  "aud": "6e74172b-be56-4843-9ff4-e66a39bb12e3",
+  "iss": "https://login.microsoftonline.com/72f988bf-86f1-41af-91ab-2d7cd011db47/v2.0",
+  "iat": 1537231048,
+  "nbf": 1537231048,
+  "exp": 1537234948,
+  "azp": "6e74172b-be56-4843-9ff4-e66a39bb12e3",
+  "azpacr": "0",
+  "name": "Abe Lincoln",
+  "oid": "690222be-ff1a-4d56-abd1-7e4f7d38e474",
+  "preferred_username": "abeli@microsoft.com",
+  "scp": "access_as_user",
+  "sub": "HKZpfaHyWadeOouYlitjrI-KffTm222X5rrV3xDqfKQ",
+  "tid": "72f988bf-86f1-41af-91ab-2d7cd011db47",
+  "ver": "2.0"
+}
+```
+
+| Claim | 这个例子里的值 | 含义 |
+| --- | --- | --- |
+| `aud` | `6e74172b-…` | 这个 token 面向的 API；v2.0 token 里总是该 API 的 client ID |
+| `iss` | `https://login.microsoftonline.com/<tid>/v2.0` | 签发者，以 `/v2.0` 结尾说明是 v2.0 token |
+| `iat` / `nbf` / `exp` | `1537231048` / `1537231048` / `1537234948` | 签发时间、生效时间、过期时间（Unix 秒）；这个例子有效期 3,900 秒 |
+| `azp` | `6e74172b-…` | 持有 token 的客户端应用 ID |
+| `azpacr` | `"0"` | 客户端认证方式：0 公共客户端、1 client secret、2 证书 |
+| `oid` | `690222be-…` | 用户在该租户里的不可变对象 ID |
+| `scp` | `access_as_user` | 委托权限（delegated scope），多个时用空格分隔 |
+| `sub` | `HKZpfa…` | 对于特定应用唯一的用户标识 |
+| `tid` | `72f988bf-…` | 租户 ID |
+| `ver` | `"2.0"` | token 版本 |
+
+这个例子里没有 `roles` 和 `groups`：只有当用户被分配了 app role、或应用配置了 `groupMembershipClaims` 时才会出现，见 [[App Roles]] 和 [[Group Claims]]。
+
+### The same kind of token in v1.0
+
+官方的 v1.0 示例里，`iss` 是 `https://sts.windows.net/<tid>/`，没有 `azp` 而是 `appid`（值为调用方应用 ID）和 `appidacr`，`ver` 是 `"1.0"`，`aud` 可以是 client ID 或资源 URI。
+
+### A standard JWT access token (RFC 9068)
+
+RFC 9068 给出的标准形式，header 和 claims（官方示例）：
+
+```json
+{"typ": "at+JWT", "alg": "RS256", "kid": "RjEwOwOA"}
+```
+
+```json
+{
+  "iss": "https://authorization-server.example.com/",
+  "sub": "5ba552d67",
+  "aud": "https://rs.example.com/",
+  "exp": 1639528912,
+  "iat": 1618354090,
+  "jti": "dbe39bf3a3ba4238a513f51d6e1691c4",
+  "client_id": "s6BhdRkqt3",
+  "scope": "openid profile reademail"
+}
+```
+
+和 Entra 的区别：授权范围的 claim 叫 `scope`（标准）而不是 `scp`；调用方应用叫 `client_id` 而不是 `azp`；header 的 `typ` 是 `at+JWT`。
+
+### Sending it to the API
+
+Client 把 token 放在 `Authorization` 头里，类型是 `Bearer`（RFC 6750）：
+
+```http
+GET /api/surveys HTTP/1.1
+Host: api.example.com
+Authorization: Bearer eyJ0eXAiOiJKV1QiLCJhbGciOiJSUzI1NiIs...
+```
+
+token 过期时，Resource Server 的典型响应（RFC 6750 示例）：
+
+```http
+HTTP/1.1 401 Unauthorized
+WWW-Authenticate: Bearer realm="example",
+                  error="invalid_token",
+                  error_description="The access token expired"
+```
+
+## Allowed Values
+
+### Bearer error codes (RFC 6750)
+
+| `error` | 含义 | 建议的 HTTP 状态码 |
+| --- | --- | --- |
+| `invalid_request` | 请求缺参数、参数重复、格式错误等 | 400 |
+| `invalid_token` | token 已过期、被撤销、格式错误或其他原因无效 | 401 |
+| `insufficient_scope` | 请求需要比 token 更高的权限 | 403，可带 `scope` 属性 |
+
+如果请求根本没带认证信息，Resource Server 不应返回错误码或错误信息。
+
+### Entra claim value formats
+
+| Claim | 格式 | 例子 |
+| --- | --- | --- |
+| `scp` | 字符串，委托权限用空格分隔 | `"access_as_user"` |
+| `roles` | 字符串数组 | `["Survey.Create"]` |
+| `groups` | GUID 数组 | `["11111111-2222-3333-4444-555555555555"]` |
+| `ver` | 字符串 | `"1.0"` 或 `"2.0"` |
+| `exp` / `nbf` / `iat` | 数字（Unix 秒） | `1537234948` |
+
 ## Typical Claims for a JWT Access Token
 
 | Claim | Meaning |

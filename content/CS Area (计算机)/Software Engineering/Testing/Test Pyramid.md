@@ -70,6 +70,62 @@ Martin Fowler 的说明：测试金字塔的核心是，你应该有比通过 GU
 
 如果每层都重新运行全部分类样例并断言相同语义，通常是在复制维护成本，而不是增加有效覆盖。
 
+## Examples
+
+下面是一个很小的“报价”功能，同一条业务规则在不同层级各有一个职责。代码在 pytest 9.2 上运行通过（7 passed，其中 e2e 启动了真实的本地 HTTP 服务）。
+
+```python
+# test_layers.py  (被测代码 app.py：apply_discount、save_quote、to_response、make_server)
+import pytest
+from app import apply_discount, save_quote, to_response
+
+@pytest.mark.unit
+@pytest.mark.parametrize("subtotal,code,expected", [
+    (1000, "SAVE10", 900), (1000, "", 1000), (1000, "UNKNOWN", 1000), (0, "SAVE10", 0)])
+def test_discount_rule(subtotal, code, expected):      # 业务规则的各种输入只在这里穷举
+    assert apply_discount(subtotal, code) == expected
+
+@pytest.mark.integration
+def test_quote_is_persisted_and_duplicate_id_rejected(tmp_path):
+    ...   # 真实 SQLite：写入后读回；重复主键被拒绝
+
+@pytest.mark.contract
+def test_response_shape_matches_the_published_contract():
+    r = to_response("q1", 900)
+    assert set(r) == {"id", "total"}
+    assert set(r["total"]) == {"amount", "currency"} and isinstance(r["total"]["amount"], int)
+
+@pytest.mark.e2e
+def test_post_quote_end_to_end():
+    ...   # 启动真实 HTTP 服务，只走一条代表性路径：POST -> 201 -> 金额 900 -> 数据库里也是 900
+```
+
+| 层级 | 测试数 | 它保护的独特风险 | 它**不**重复做的事 |
+| --- | --- | --- | --- |
+| Unit | 4（参数化） | 折扣规则对各种输入的判断 | — |
+| Integration | 1 | 写入数据库并读回；主键冲突 | 不再穷举折扣码 |
+| Contract | 1 | 响应字段名和类型 | 不再检查金额怎么算 |
+| E2E | 1 | 请求能经过完整链路 | 只走 SAVE10 一条路径，不重放全部折扣码 |
+
+pytest 的 marker 让不同层级可以在不同时机运行：
+
+```bash
+$ pytest -m unit                  # 4 passed, 3 deselected   → 每次保存或 commit
+$ pytest -m "not e2e"             # 6 passed, 1 deselected   → 每个 PR
+$ pytest                          # 7 passed                 → 合并前或 nightly
+```
+
+marker 需要在 `pytest.ini` 里登记：
+
+```ini
+[pytest]
+markers =
+    unit: fast, isolated, no I/O
+    integration: uses a real database
+    contract: checks the shape of what crosses a boundary
+    e2e: runs the whole stack through its public interface
+```
+
 ## Gotchas
 
 - 只有 unit tests 的 suite 可能对 schema、configuration 和 wiring 错误失明。

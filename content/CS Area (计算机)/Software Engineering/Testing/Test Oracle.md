@@ -85,7 +85,81 @@ Barr 等人对 1978 到 2012 年文献的综述把 oracle 分成 specified、der
 - **Diagnostic**：失败能说明哪一条约束没有满足。
 - **Versioned**：reference、schema 和规则变化时可以追溯。
 
-## Example
+## Examples
+
+下面的代码在 pytest 9.2 与 Hypothesis 6.170 上运行通过（6 passed）。
+
+### Five oracle types in one file
+
+```python
+# jobs.py
+def is_valid_history(states):
+    order = ["accepted", "processing", "completed", "failed"]
+    for a, b in zip(states, states[1:]):
+        if a in ("completed", "failed"):          # terminal: nothing may follow
+            return False
+        if order.index(b) < order.index(a):       # no going backwards
+            return False
+    return True
+
+def my_sort(xs):                                   # new implementation (insertion sort)
+    out = []
+    for x in xs:
+        i = len(out)
+        while i > 0 and out[i-1] > x: i -= 1
+        out.insert(i, x)
+    return out
+
+HOTELS = [{"city": "Paris", "price": 120}, {"city": "Paris", "price": 300},
+          {"city": "Paris", "price": 90},  {"city": "Rome",  "price": 100}]
+
+def search(city, max_price=None):
+    r = [h for h in HOTELS if h["city"] == city]
+    return [h for h in r if max_price is None or h["price"] <= max_price]
+```
+
+```python
+# test_oracle.py
+from hypothesis import given, strategies as st
+from jobs import is_valid_history, my_sort, search
+
+def test_exact_expected_value():                       # specified oracle
+    assert my_sort([3, 1, 2]) == [1, 2, 3]
+
+def test_invariant_oracle_for_async_job():             # invariant; tolerates skipped states
+    assert is_valid_history(["accepted", "completed"])                   # polling skipped 'processing'
+    assert is_valid_history(["accepted", "processing", "failed"])
+    assert not is_valid_history(["accepted", "completed", "processing"]) # went backwards
+    assert not is_valid_history(["completed", "failed"])                 # moved after terminal
+
+@given(st.lists(st.integers()))
+def test_differential_oracle_against_builtin_sorted(xs):   # compare with an independent implementation
+    assert my_sort(xs) == sorted(xs)
+
+@given(st.lists(st.integers()))
+def test_property_output_is_ordered_permutation(xs):        # property-based: no expected value needed
+    out = my_sort(xs)
+    assert sorted(out) == sorted(xs)                        # same elements
+    assert all(a <= b for a, b in zip(out, out[1:]))        # ordered
+
+def test_metamorphic_relation_filter_returns_subset():      # no need to know the "right" count
+    base = search("Paris")
+    narrowed = search("Paris", max_price=150)
+    assert all(h in base for h in narrowed) and len(narrowed) <= len(base)
+```
+
+### Checking the oracle itself with a mutant
+
+手工做一个“变异”：把 `is_valid_history` 里的 `<` 改成 `<=`（把“状态不能倒退”错误地写成“状态不能重复”）。上面的测试**全部仍然通过**，说明它们漏掉了一个真实行为：polling 可能连续两次观察到同一个状态。补一个测试：
+
+```python
+def test_polling_may_observe_the_same_state_twice():
+    assert is_valid_history(["processing", "processing", "completed"])
+```
+
+原版代码通过这个测试，变异版本在这个测试上失败（`1 failed, 5 passed`）。这就是 mutation testing 的作用：发现测试里的 oracle 太宽松。
+
+### An invariant oracle for an async job
 
 假设异步任务允许状态：
 

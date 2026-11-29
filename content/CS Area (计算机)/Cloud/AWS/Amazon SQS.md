@@ -30,6 +30,66 @@ Amazon Simple Queue Service（SQS）是 AWS 托管的消息队列服务，用于
 | 长轮询 | Long Polling | 接收请求查询所有服务器，至少有一条消息可返回时才响应；默认的短轮询只查询部分服务器并立即返回 |
 | 部分批次响应 | Partial Batch Response | 只让失败消息重新可见，见下文 Lambda 集成 |
 
+## Examples
+
+### Sending a message with attributes
+
+AWS CLI 官方示例：发送一条消息，带延迟和三种类型的消息属性：
+
+```bash
+aws sqs send-message \
+    --queue-url https://sqs.us-west-2.amazonaws.com/80398EXAMPLE/MyQueue \
+    --message-body "Information about the largest city in Any Region." \
+    --delay-seconds 10 \
+    --message-attributes file://send-message.json \
+    --cli-binary-format raw-in-base64-out
+```
+
+`send-message.json`：
+
+```json
+{
+    "City": { "DataType": "String", "StringValue": "Any City" },
+    "Greeting": { "DataType": "Binary", "BinaryValue": "Hello, World!" },
+    "Population": { "DataType": "Number", "StringValue": "1250800" }
+}
+```
+
+输出：
+
+```json
+{
+    "MD5OfMessageBody": "51b0a325...39163aa0",
+    "MD5OfMessageAttributes": "00484c68...59e48f06",
+    "MessageId": "a1b2c3d4-5678-90ab-cdef-EXAMPLE11111"
+}
+```
+
+### What the consumer receives
+
+Lambda 事件源映射收到的批次的形态见 [[AWS Lambda]]；`body` 是发送时的字符串，`ApproximateReceiveCount` 随每次接收递增。
+
+### Dead-letter queue configuration
+
+源队列的 `RedrivePolicy` 属性是一个 JSON 字符串，里面有 `deadLetterTargetArn` 和 `maxReceiveCount`（字段名来自 CreateQueue 文档；ARN 是占位符）：
+
+```json
+{
+  "deadLetterTargetArn": "arn:aws:sqs:us-east-2:123456789012:my-queue-dlq",
+  "maxReceiveCount": 5
+}
+```
+
+## Allowed Values
+
+| 属性或参数 | 取值 | 含义 |
+| --- | --- | --- |
+| 消息属性 `DataType` | `String`、`Number`、`Binary` | 示例里用到的三种类型 |
+| `VisibilityTimeout` | 0 到 43,200 秒（12 小时） | 默认 30 秒 |
+| `maxReceiveCount` | 整数，CreateQueue 文档的默认值是 10 | 超过后移入 DLQ；Lambda 作为消费者时 AWS 建议至少 5 |
+| `FifoQueue` | `true` / `false` | 只能在创建时设置，不能修改；不设置则是标准队列 |
+| `DelaySeconds`（发送时） | 标准队列可逐条设置 | FIFO 队列不支持逐条延迟，只能在队列级别设置 |
+
 ## Standard and FIFO
 
 - Standard Queue 提供 at-least-once delivery，消息可能重复和乱序，但会尽力保持发送顺序。SQS 在确认之前把消息冗余存储到多个可用区。
@@ -124,3 +184,5 @@ flowchart LR
 - [Configuring an SQS event source for Lambda](https://docs.aws.amazon.com/lambda/latest/dg/services-sqs-configure.html)
 - [Handling errors for an SQS event source](https://docs.aws.amazon.com/lambda/latest/dg/services-sqs-errorhandling.html)
 - [Configuring scaling behavior for SQS event source mappings](https://docs.aws.amazon.com/lambda/latest/dg/services-sqs-scaling.html)
+- [AWS CLI — sqs send-message](https://docs.aws.amazon.com/cli/latest/reference/sqs/send-message.html)
+- [AWS CLI — sqs create-queue (queue attributes)](https://docs.aws.amazon.com/cli/latest/reference/sqs/create-queue.html)

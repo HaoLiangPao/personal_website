@@ -13,7 +13,7 @@ draft: false
 <label for="cs6515-chinese" lang="zh-CN">中文</label>
 <div class="cs6515-locale-en" lang="en">
 <h1>CS6515 Algorithm Review</h1>
-<p>My Graduate Algorithms study notes connect algorithm preconditions, execution steps, and problem-solving techniques. The four interactive reviews below cover dynamic programming, divide and conquer, graph algorithms, and NP/LP. Each opens in its own full-page view, starts in English, and includes a Chinese language switch.</p>
+<p>My Graduate Algorithms study notes connect algorithm preconditions, execution steps, and problem-solving techniques. The five interactive reviews below cover dynamic programming, divide and conquer, graph algorithms, NP/LP, and RSA with modular arithmetic. Each opens in its own full-page view, starts in English, and includes a Chinese language switch. The question bank collects practice questions from all modules.</p>
 <h2>Interactive reviews</h2>
 <div class="cs6515-cards">
 <a class="cs6515-card cs6515-dp" href="interactive/cs6515/dynamic-programming.html" target="_blank" rel="noopener" data-router-ignore data-standalone>
@@ -44,6 +44,20 @@ draft: false
 <span class="cs6515-topics">NP-completeness, reductions, simplex, duality, rounding</span>
 <span class="cs6515-open">Open the NP &amp; LP review</span>
 </a>
+<a class="cs6515-card cs6515-rsa" href="interactive/cs6515/rsa-modular-arithmetic.html" target="_blank" rel="noopener" data-router-ignore data-standalone>
+<svg viewBox="0 0 120 70" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="40" y="30" width="40" height="32" rx="4" fill="currentColor" fill-opacity=".2"/><path d="M48 30V20a12 12 0 0 1 24 0v10"/><circle cx="60" cy="44" r="4" fill="currentColor"/><path d="M60 48v7"/><path d="M10 22h20M10 32h14M90 22h20M96 32h14" stroke-width="3"/></svg>
+<strong>RSA &amp; Modular Arithmetic</strong>
+<span>Compute modular powers and inverses by hand, then run a full RSA round.</span>
+<span class="cs6515-topics">Repeated squaring, extended Euclid, Fermat and Euler, primality tests, Bloom filters</span>
+<span class="cs6515-open">Open the RSA review</span>
+</a>
+<a class="cs6515-card cs6515-qbank" href="interactive/cs6515/question-bank.html" target="_blank" rel="noopener" data-router-ignore data-standalone>
+<svg viewBox="0 0 120 70" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="30" y="6" width="60" height="58" rx="4"/><path d="M38 20l4 4 7-8M38 36l4 4 7-8M38 52l4 4 7-8" stroke-width="2.5"/><path d="M56 21h26M56 37h26M56 53h18" stroke-width="3"/><circle cx="82" cy="53" r="4" fill="currentColor"/></svg>
+<strong>Practice Question Bank</strong>
+<span>Multiple-choice, check-all and fill-in-a-number questions across every module, with difficulty filters and a mistake list.</span>
+<span class="cs6515-topics">DP, D&amp;C, graphs, NP, LP, RSA, FFT; progress codes merge across devices</span>
+<span class="cs6515-open">Open the question bank</span>
+</a>
 </div>
 <aside class="cs6515-support" aria-label="Support these reviews">
 <p>If these reviews help you study, you can support future notes and interactive walkthroughs.</p>
@@ -65,7 +79,7 @@ draft: false
 </div>
 <div class="cs6515-locale-zh" lang="zh-CN">
 <h1>CS6515 算法复习</h1>
-<p>这里整理我的 Graduate Algorithms 学习资料，把算法的适用条件、执行过程和解题思路连接起来。下面四个互动页面分别覆盖动态规划、分治、图算法，以及 NP/LP；每个页面会独立打开，默认显示英文，也可以切换为中文。</p>
+<p>这里整理我的 Graduate Algorithms 学习资料，把算法的适用条件、执行过程和解题思路连接起来。下面五个互动页面分别覆盖动态规划、分治、图算法、NP/LP，以及 RSA 与模运算；每个页面会独立打开，默认显示英文，也可以切换为中文。练习题库汇总了所有模块的练习题。</p>
 <h2>交互复习</h2>
 <div class="cs6515-cards">
 <a class="cs6515-card cs6515-dp" href="interactive/cs6515/dynamic-programming.html" target="_blank" rel="noopener" data-router-ignore data-standalone>
@@ -95,6 +109,20 @@ draft: false
 <span>练习 NP 归约、证明结构、LP 对偶与近似算法。</span>
 <span class="cs6515-topics">NP 完全性、归约、单纯形法、对偶、舍入</span>
 <span class="cs6515-open">打开 NP 与 LP 互动复习</span>
+</a>
+<a class="cs6515-card cs6515-rsa" href="interactive/cs6515/rsa-modular-arithmetic.html" target="_blank" rel="noopener" data-router-ignore data-standalone>
+<svg viewBox="0 0 120 70" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="40" y="30" width="40" height="32" rx="4" fill="currentColor" fill-opacity=".2"/><path d="M48 30V20a12 12 0 0 1 24 0v10"/><circle cx="60" cy="44" r="4" fill="currentColor"/><path d="M60 48v7"/><path d="M10 22h20M10 32h14M90 22h20M96 32h14" stroke-width="3"/></svg>
+<strong>RSA 与模运算</strong>
+<span>手算模幂和逆元，再完整跑一遍 RSA。</span>
+<span class="cs6515-topics">重复平方、扩展欧几里得、Fermat 与 Euler、质数测试、Bloom filter</span>
+<span class="cs6515-open">打开 RSA 互动复习</span>
+</a>
+<a class="cs6515-card cs6515-qbank" href="interactive/cs6515/question-bank.html" target="_blank" rel="noopener" data-router-ignore data-standalone>
+<svg viewBox="0 0 120 70" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="30" y="6" width="60" height="58" rx="4"/><path d="M38 20l4 4 7-8M38 36l4 4 7-8M38 52l4 4 7-8" stroke-width="2.5"/><path d="M56 21h26M56 37h26M56 53h18" stroke-width="3"/><circle cx="82" cy="53" r="4" fill="currentColor"/></svg>
+<strong>练习题库</strong>
+<span>覆盖所有模块的单选、多选和填数字题，可以按难度筛选，自动整理错题。</span>
+<span class="cs6515-topics">DP、分治、图、NP、LP、RSA、FFT；进度码可跨设备合并</span>
+<span class="cs6515-open">打开练习题库</span>
 </a>
 </div>
 <aside class="cs6515-support" aria-label="支持这些复习资料">

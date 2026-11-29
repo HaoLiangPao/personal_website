@@ -29,6 +29,49 @@ Amazon API Gateway 是 AWS 的 managed API gateway service，可创建 REST、HT
 | API 密钥 / 用量计划 | API Key / Usage Plan | 用于识别调用方和限流计费，而不是用户认证 |
 | 阶段 | Stage | API 部署后的运行环境，如 `dev`、`prod` |
 
+## Examples
+
+### Creating a JWT authorizer for an HTTP API
+
+AWS CLI 官方示例（名称和 ID 为占位符）：
+
+```bash
+aws apigatewayv2 create-authorizer \
+    --name authorizer-name \
+    --api-id api-id \
+    --authorizer-type JWT \
+    --identity-source '$request.header.Authorization' \
+    --jwt-configuration Audience=audience,Issuer=IssuerUrl
+```
+
+| 参数 | 含义 |
+| --- | --- |
+| `--authorizer-type JWT` | HTTP API 的 JWT 授权器 |
+| `--identity-source` | 从哪里取 token；`$request.header.Authorization` 表示请求头 `Authorization` |
+| `Audience` | 允许的 `aud`（或 `client_id`）值 |
+| `Issuer` | 签发者 URL；用 Amazon Cognito 时形如 `https://cognito-idp.us-east-2.amazonaws.com/userPoolID` |
+
+### Calling the API
+
+客户端带上 token（Bearer 形式，见 RFC 6750；主机名和路径是说明用途的占位符）：
+
+```http
+GET /projects/a/prompts HTTP/1.1
+Host: abcdef123.execute-api.us-east-2.amazonaws.com
+Authorization: Bearer eyJ0eXAiOiJKV1QiLCJhbGciOiJSUzI1NiIs...
+```
+
+JWT 授权器按 [[Token Validation]] 的步骤校验签名、`iss`、`aud`、过期时间，并在路由配置了 scope 时检查 scope。
+
+## Allowed Values
+
+| 项目 | 取值 | 说明 |
+| --- | --- | --- |
+| HTTP API 授权器类型 | `JWT` | 验证 OAuth 2.0/OIDC 的 JWT |
+| REST API 的 Cognito 授权器类型 | `COGNITO_USER_POOLS` | 配合 Cognito user pool |
+| JWT 授权器支持的算法 | RSA 系列 | 目前只支持 RSA 系列算法 |
+| 公钥缓存 | 最长约两小时 | 尽力而为，密钥轮换要留宽限期 |
+
 ## REST API vs HTTP API
 
 | 特性 | REST API | HTTP API |

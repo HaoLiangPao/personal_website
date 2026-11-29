@@ -27,6 +27,62 @@ Rolling Deployment 分批启动新版本实例，并在新实例通过 readiness
 | 连接排空 | Connection Draining | 停止接收新连接，等待已有请求完成 |
 | 进度截止时间 | `progressDeadlineSeconds` | Deployment 进度停滞多久后被报告为失败 |
 
+## Examples
+
+### Strategy and probes in a Deployment
+
+Deployment 里和滚动更新相关的字段（`strategy` 写出的是默认值；`readinessProbe` 取自官方探针示例，用 `exec` 检查文件是否存在，镜像名是占位符）：
+
+```yaml
+spec:
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 25%
+      maxSurge: 25%
+  template:
+    spec:
+      terminationGracePeriodSeconds: 30
+      containers:
+      - name: app
+        image: example/app:2.0
+        readinessProbe:
+          exec:
+            command:
+            - cat
+            - /tmp/healthy
+          initialDelaySeconds: 5
+          periodSeconds: 5
+```
+
+| 字段 | 含义 |
+| --- | --- |
+| `maxUnavailable` | 更新期间最多允许多少 Pod 不可用 |
+| `maxSurge` | 更新期间最多允许比期望数量多出多少 Pod |
+| `terminationGracePeriodSeconds` | 终止 Pod 时，从 SIGTERM 到 SIGKILL 的宽限期，默认 30 秒 |
+| `readinessProbe` | 判断容器是否就绪；失败时 Pod 的 IP 会从匹配的 Service 的 EndpointSlices 中移除 |
+| `initialDelaySeconds` / `periodSeconds` | 首次探测前的等待秒数 / 探测间隔 |
+
+### Reading the numbers
+
+`replicas: 10`，默认的 25% / 25%：官方文档说明 `maxUnavailable` 的百分比向下取整，`maxSurge` 的百分比向上取整。所以 `maxUnavailable` 是 2（2.5 向下取整），`maxSurge` 是 3（2.5 向上取整）：更新期间至少 8 个 Pod 可用，最多同时存在 13 个 Pod。
+
+### Rollout status and rollback
+
+```bash
+kubectl rollout status deployment/nginx-deployment
+kubectl rollout undo deployment/nginx-deployment
+```
+
+## Allowed Values
+
+| 字段 | 取值 |
+| --- | --- |
+| `spec.strategy.type` | `RollingUpdate`（默认）、`Recreate` |
+| `maxUnavailable` / `maxSurge` | 绝对数字或百分比；默认都是 25%；两者不能同时为 0 |
+| 探针类型 | `readinessProbe`、`livenessProbe`、`startupProbe` |
+| 探针方式（示例里的） | `exec`（执行命令）；还有 `httpGet`、`tcpSocket` 等 |
+
 ## How It Works
 
 ```mermaid

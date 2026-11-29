@@ -27,6 +27,134 @@ OAuth 2.0 是授权框架，让 [[OAuth Client]] 在得到授权后使用 [[Acce
 | 重定向 URI | Redirect URI | 授权完成后服务器把用户送回的地址 |
 | 授权码交换证明密钥 | PKCE（Proof Key for Code Exchange） | 防止授权码被截获后被他人兑换 |
 
+## Examples
+
+以下是 RFC 6749 的官方示例（Authorization Code 流程），其中的 PKCE 参数使用 RFC 7636 附录 B 的示例值。
+
+### 1. Authorization request
+
+Client 把用户浏览器重定向到授权端点（`state` 用来防 CSRF）：
+
+```http
+GET /authorize?response_type=code&client_id=s6BhdRkqt3&state=xyz
+    &redirect_uri=https%3A%2F%2Fclient%2Eexample%2Ecom%2Fcb HTTP/1.1
+Host: server.example.com
+```
+
+加上 PKCE 时，请求里多两个参数（`code_challenge` 是对 `code_verifier` 做 SHA-256 后再 Base64URL 的结果，下面的值我已计算验证）：
+
+```text
+&code_challenge=E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM
+&code_challenge_method=S256
+```
+
+对应的 `code_verifier` 是 `dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk`，只在后面的 token 请求里才发送。
+
+### 2. Authorization response
+
+用户同意后，授权服务器把浏览器重定向回 `redirect_uri`，带上授权码和原样返回的 `state`：
+
+```http
+HTTP/1.1 302 Found
+Location: https://client.example.com/cb?code=SplxlOBeZQQYbYS6WxSbIA&state=xyz
+```
+
+用户拒绝或出错时：
+
+```http
+HTTP/1.1 302 Found
+Location: https://client.example.com/cb?error=access_denied&state=xyz
+```
+
+### 3. Token request
+
+Client 用授权码换取 token（机密客户端用 HTTP Basic 认证自己）：
+
+```http
+POST /token HTTP/1.1
+Host: server.example.com
+Authorization: Basic czZCaGRSa3F0MzpnWDFmQmF0M2JW
+Content-Type: application/x-www-form-urlencoded
+
+grant_type=authorization_code&code=SplxlOBeZQQYbYS6WxSbIA
+&redirect_uri=https%3A%2F%2Fclient%2Eexample%2Ecom%2Fcb
+```
+
+使用 PKCE 时，token 请求还要带 `&code_verifier=dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk`，授权服务器据此重新计算 challenge 并与之前记录的比对。
+
+### 4. Token response
+
+```http
+HTTP/1.1 200 OK
+Content-Type: application/json;charset=UTF-8
+Cache-Control: no-store
+Pragma: no-cache
+
+{
+  "access_token": "2YotnFZFEjr1zCsicMWpAA",
+  "token_type": "example",
+  "expires_in": 3600,
+  "refresh_token": "tGzv3JOkF0XG5Qx2TlKWIA",
+  "example_parameter": "example_value"
+}
+```
+
+Client 必须忽略不认识的响应参数。`token_type` 在实际系统里通常是 `Bearer`。
+
+### Client Credentials and refresh
+
+机器对机器没有用户参与，直接用客户端凭据换 token（官方示例）：
+
+```http
+POST /token HTTP/1.1
+Host: server.example.com
+Authorization: Basic czZCaGRSa3F0MzpnWDFmQmF0M2JW
+Content-Type: application/x-www-form-urlencoded
+
+grant_type=client_credentials
+```
+
+用 refresh token 换新的 access token：
+
+```http
+POST /token HTTP/1.1
+Host: server.example.com
+Content-Type: application/x-www-form-urlencoded
+
+grant_type=refresh_token&refresh_token=tGzv3JOkF0XG5Qx2TlKWIA
+&client_id=s6BhdRkqt3&client_secret=7Fjfp0ZBr1KtDRbnfVdmIw
+```
+
+## Allowed Values
+
+### Request parameters
+
+| 参数 | 常见取值 | 含义 |
+| --- | --- | --- |
+| `response_type` | `code` | 授权码流程 |
+| | `token` | Implicit 流程，RFC 9700 建议不要使用 |
+| `grant_type`（token 请求） | `authorization_code` | 用授权码换 token |
+| | `client_credentials` | 客户端凭据，机器对机器；服务器不应返回 refresh token |
+| | `refresh_token` | 用 refresh token 换新 token |
+| | `password` | Resource Owner Password Credentials，RFC 9700 规定不得使用 |
+| `code_challenge_method` | `S256` | SHA-256 变换，RFC 9700 说明这是目前唯一不会在授权请求里暴露 verifier 的方法 |
+| | `plain` | RFC 7636 定义的明文方式，能用 S256 时不应使用 |
+
+### Authorization error codes（通过重定向返回）
+
+| `error` | 含义 |
+| --- | --- |
+| `invalid_request` | 请求缺少必需参数、参数无效或格式错误 |
+| `unauthorized_client` | 该客户端无权用这种方式请求授权码 |
+| `access_denied` | 资源所有者或授权服务器拒绝了请求 |
+| `unsupported_response_type` | 不支持这种 `response_type` |
+| `invalid_scope` | 请求的 scope 无效、未知或格式错误 |
+| `server_error` / `temporarily_unavailable` | 授权服务器内部错误 / 暂时过载 |
+
+### Token endpoint error codes
+
+`invalid_request`、`invalid_client`、`invalid_grant`、`unauthorized_client`、`unsupported_grant_type`、`invalid_scope`。
+
 ## Authorization Code with PKCE
 
 ```mermaid

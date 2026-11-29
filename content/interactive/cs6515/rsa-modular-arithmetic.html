@@ -1,0 +1,625 @@
+<!doctype html><html lang="en"><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>RSA &amp; Modular Arithmetic Review</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=Instrument+Serif:ital@0;1&family=DM+Sans:wght@300;400;500;600&display=swap">
+<style>
+/* Layout: sticky top bar · left algorithm index · main workspace (graph + controls | step & state panels) · takeaways.
+   Deliberately single dark theme, continuing the look of the March per-algorithm pages. */
+:root{
+  color-scheme:dark;
+  --bg:#0b0d12; --surface:#12151c; --surface2:#181c25; --line:#232836; --line2:#2e3446;
+  --text:#e3e7f0; --muted:#8189a0; --faint:#4a5268;
+  --blue:#4f8ef7; --green:#34c98a; --red:#f05252; --amber:#f5a623; --teal:#2ec4b6; --purple:#9d7ef7;
+  --ac:var(--blue);
+  --f-body:'DM Sans','PingFang SC','Noto Sans SC','Microsoft YaHei',system-ui,sans-serif;
+  --f-mono:'IBM Plex Mono','SFMono-Regular',Menlo,Consolas,monospace;
+  --f-disp:'Instrument Serif','Songti SC','Noto Serif SC',Georgia,serif;
+}
+*{box-sizing:border-box}
+html,body{background:var(--bg);color:var(--text)}
+body{font-family:var(--f-body);font-size:14px;line-height:1.6;font-weight:400}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
+.topbar{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:rgba(11,13,18,.94);backdrop-filter:blur(6px);border-bottom:1px solid var(--line);
+  padding-block:10px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));
+  display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.topbar h1{margin:0;font-family:var(--f-disp);font-weight:400;font-size:22px;letter-spacing:.01em}
+.topbar .sub{color:var(--muted);font-size:12px}
+.topbar .keys{margin-left:auto;font-family:var(--f-mono);font-size:11px;color:var(--faint)}
+.lang{all:unset;cursor:pointer;font-family:var(--f-mono);font-size:12px;font-weight:600;padding:4px 12px;border-radius:5px;border:1px solid var(--line2);color:var(--text);background:var(--surface2)}
+.lang:hover{border-color:var(--muted)}
+.lang:focus-visible{outline:2px solid var(--blue);outline-offset:1px}
+kbd{font-family:var(--f-mono);font-size:10px;border:1px solid var(--line2);border-radius:3px;padding:0 4px;color:var(--muted)}
+
+.shell{display:grid;grid-template-columns:210px minmax(0,1fr);gap:20px;
+  padding-block:18px 40px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));max-width:1440px;margin:0 auto}
+nav.index{position:sticky;top:calc(env(safe-area-inset-top,0px) + 62px);align-self:start;display:flex;flex-direction:column;gap:14px}
+.grp{display:flex;flex-direction:column;gap:2px}
+.grp-l{font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--faint);padding:0 8px 3px}
+.nb{all:unset;cursor:pointer;display:flex;align-items:baseline;gap:8px;padding:5px 8px;border-radius:5px;color:var(--muted)}
+.nb .ab{font-family:var(--f-mono);font-size:12.5px;font-weight:600;color:var(--text);min-width:64px}
+.nb .hn{font-size:11.5px}
+.nb:hover{background:var(--surface)}
+.nb:focus-visible{outline:2px solid var(--blue);outline-offset:1px}
+.nb.on{background:var(--surface2)}
+.nb.on .ab{color:var(--c)}
+
+main{min-width:0;display:flex;flex-direction:column;gap:14px}
+.ahead{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
+.ahead .abbr{font-family:var(--f-mono);font-size:26px;font-weight:600;color:var(--ac)}
+.ahead .nm{color:var(--muted);font-size:14px}
+.rt{margin-left:auto;font-family:var(--f-mono);font-size:12.5px;color:var(--amber);border:1px solid rgba(245,166,35,.3);background:rgba(245,166,35,.08);padding:2px 10px;border-radius:4px}
+.spec{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.spec>div{background:var(--surface);padding:9px 12px;min-width:0}
+.spec .k{font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--faint);margin-bottom:2px}
+.spec .v{font-size:12.5px}
+.spec code,.tk code,.desc code,.ovt code,.rule code{font-family:var(--f-mono);font-size:.92em;color:#c9d3ea}
+.warn{color:var(--amber)}
+
+.work{display:grid;grid-template-columns:minmax(0,1fr) 370px;gap:14px;align-items:start}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;min-width:0}
+.gcard .hd{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 14px;border-bottom:1px solid var(--line);font-size:12px;color:var(--muted)}
+.badge{font-family:var(--f-mono);font-size:11px;color:var(--ac);border:1px solid var(--line2);border-radius:4px;padding:1px 8px;white-space:nowrap}
+svg#g{display:block;width:100%;height:auto}
+.controls{display:flex;align-items:center;gap:8px;padding:10px 14px;border-top:1px solid var(--line);flex-wrap:wrap}
+.btn{all:unset;cursor:pointer;font-family:var(--f-mono);font-size:12px;padding:5px 12px;border:1px solid var(--line2);border-radius:5px;color:var(--text)}
+.btn:hover:not([disabled]){border-color:var(--muted)}
+.btn:focus-visible{outline:2px solid var(--ac);outline-offset:1px}
+.btn[disabled]{opacity:.35;cursor:default}
+.btn.play{background:var(--ac);border-color:var(--ac);color:#0b0d12;font-weight:600}
+.prog{flex:1;min-width:80px;height:4px;background:var(--line);border-radius:2px;overflow:hidden}
+.prog i{display:block;height:100%;background:var(--ac);width:0;transition:width .25s}
+.ctr{font-family:var(--f-mono);font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;padding:8px 14px 12px;font-size:11px;color:var(--muted)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend b{display:inline-block;width:16px;height:3px;border-radius:2px}
+
+.right{display:flex;flex-direction:column;gap:12px;min-width:0}
+.stepbox{padding:12px 14px}
+.slbl{font-family:var(--f-mono);font-size:10.5px;color:var(--faint);letter-spacing:.08em}
+.stitle{font-family:var(--f-disp);font-style:italic;font-size:20px;line-height:1.3;margin:2px 0 8px;text-wrap:balance}
+.desc{white-space:pre-line;font-size:13px;color:#c7cddb}
+.ins{margin-top:10px;font-size:12.5px;border-radius:6px;padding:8px 10px;border:1px solid}
+.ins.info{color:var(--ac);border-color:color-mix(in srgb,var(--ac) 30%,transparent);background:color-mix(in srgb,var(--ac) 8%,transparent)}
+.ins.relax{color:var(--blue);border-color:rgba(79,142,247,.3);background:rgba(79,142,247,.07)}
+.ins.warn{color:#ff8a8a;border-color:rgba(240,82,82,.35);background:rgba(240,82,82,.07)}
+.ins.ok{color:var(--green);border-color:rgba(52,201,138,.3);background:rgba(52,201,138,.07)}
+.ins.done{color:var(--purple);border-color:rgba(157,126,247,.35);background:rgba(157,126,247,.08)}
+.pnl{padding:10px 14px}
+.pnl h3{margin:0 0 7px;font-size:11px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+.pnl h3 small{font-weight:400;letter-spacing:0;text-transform:none;color:var(--faint);font-size:11px}
+.chips{display:flex;flex-wrap:wrap;gap:5px}
+.chip{font-family:var(--f-mono);font-size:11.5px;padding:2px 8px;border-radius:4px;border:1px solid var(--line2);background:var(--surface2)}
+.chip.hot{border-color:var(--amber);color:var(--amber);background:rgba(245,166,35,.08)}
+.chip.ok{border-color:rgba(52,201,138,.5);color:var(--green)}
+.chip.bad{border-color:rgba(240,82,82,.45);color:#ff8a8a;text-decoration:line-through}
+.chip.mute{color:var(--faint);border-style:dashed}
+.chip.p{border-color:rgba(157,126,247,.5);color:var(--purple)}
+.chip.t{border-color:rgba(46,196,182,.5);color:var(--teal)}
+.chip.b{border-color:rgba(79,142,247,.5);color:#7fb0ff}
+.tw{overflow-x:auto}
+table.dt{border-collapse:collapse;width:100%;font-family:var(--f-mono);font-size:11.5px;font-variant-numeric:tabular-nums}
+.dt th{color:var(--faint);font-weight:400;text-align:left;padding:3px 6px;border-bottom:1px solid var(--line)}
+.dt td{padding:3px 6px;border-bottom:1px solid #1a1e28;white-space:nowrap}
+.dt td.hi{color:var(--amber);background:rgba(245,166,35,.1)}
+.dt tr.rh td{background:rgba(255,255,255,.03)}
+.dt td.inf{color:var(--faint)}
+
+.tk{padding:12px 16px}
+.tk h2{margin:0 0 8px;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);font-weight:600}
+.tk ul{margin:0;padding-left:18px;display:grid;gap:4px;font-size:13px;max-width:90ch}
+.tk li::marker{color:var(--ac)}
+
+#ov h2{font-family:var(--f-disp);font-weight:400;font-size:24px;margin:0 0 4px}
+#ov p{color:var(--muted);margin:0 0 12px;font-size:13px}
+.ovt{border-collapse:collapse;width:100%;font-size:12.5px;min-width:720px}
+.ovt th{text-align:left;font-weight:500;color:var(--faint);font-size:11px;letter-spacing:.06em;padding:8px 10px;border-bottom:1px solid var(--line2)}
+.ovt td{padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+.ovt td.m{font-family:var(--f-mono);font-size:12px}
+.ovt tr.cat td{color:var(--faint);font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;padding-top:14px;border-bottom:none}
+.ovt .go{all:unset;cursor:pointer;font-family:var(--f-mono);font-weight:600}
+.ovt .go:hover{text-decoration:underline}
+.rule{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-top:16px}
+.rule div{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:12.5px}
+.rule b{display:block;font-size:11px;letter-spacing:.08em;color:var(--muted);font-weight:600;margin-bottom:3px}
+#ops h2{font-family:var(--f-disp);font-weight:400;font-size:24px;margin:0 0 4px}
+#ops>p{color:var(--muted);margin:0 0 12px;font-size:13px}
+#ops .rule{margin:0 0 14px}
+.ovt td.how{color:#c7cddb;max-width:62ch}
+.ovt td.op{font-weight:500;white-space:nowrap}
+#pre h2{font-family:var(--f-disp);font-weight:400;font-size:24px;margin:0 0 4px}
+#pre>p{color:var(--muted);margin:0 0 12px;font-size:13px}
+#pre .rule{margin-top:14px}
+.ovt.pm{min-width:980px}
+.ovt.pm td{vertical-align:middle}
+.lv{display:inline-block;padding:2px 8px;border-radius:4px;font-size:11.5px;line-height:1.45;border:1px solid}
+.lv.any{color:var(--green);border-color:rgba(52,201,138,.35);background:rgba(52,201,138,.07)}
+.lv.req{color:var(--amber);border-color:rgba(245,166,35,.4);background:rgba(245,166,35,.08)}
+.lv.no{color:#ff8a8a;border-color:rgba(240,82,82,.4);background:rgba(240,82,82,.08)}
+.lv.na{color:var(--faint);border-color:var(--line2);border-style:dashed}
+.pkey{display:flex;flex-wrap:wrap;gap:8px 14px;margin:0 0 12px;font-size:12px;color:var(--muted);align-items:center}
+
+svg text{font-family:var(--f-mono)}
+.el{paint-order:stroke;stroke:#0b0d12;stroke-width:4px;stroke-linejoin:round}
+
+@media (max-width:1100px){.work{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:860px){
+  .shell{grid-template-columns:minmax(0,1fr)}
+  nav.index{position:static;flex-direction:row;overflow-x:auto;gap:10px;padding-bottom:4px}
+  .grp{flex-direction:row;align-items:center;flex:none}
+  .grp-l{display:none}
+  .nb .hn{display:none}
+  .nb .ab{min-width:0}
+  .spec{grid-template-columns:minmax(0,1fr)}
+  .topbar .keys{display:none}
+  .lang{margin-left:auto}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+
+<div class="topbar">
+  <h1 id="t-h1"></h1>
+  <span class="sub" id="t-sub"></span>
+  <span class="keys" id="t-keys"></span>
+  <button class="lang" id="lang" type="button"></button>
+</div>
+
+<div class="shell">
+  <nav class="index" id="nav"></nav>
+  <main id="main">
+    <section id="algo">
+      <div class="ahead"><span class="abbr" id="a-abbr"></span><span class="nm" id="a-name"></span><span class="rt" id="a-rt"></span></div>
+      <div class="spec" style="margin-top:10px">
+        <div><div class="k">Input</div><div class="v" id="s-in"></div></div>
+        <div><div class="k">Output</div><div class="v" id="s-out"></div></div>
+        <div><div class="k" id="k-req"></div><div class="v" id="s-req"></div></div>
+      </div>
+      <div class="work" style="margin-top:14px">
+        <div class="card gcard">
+          <div class="hd"><span id="g-cap"></span><span class="badge" id="g-badge"></span></div>
+          <svg id="g" viewBox="0 0 560 380" role="img"></svg>
+          <div class="controls">
+            <button class="btn" id="b-prev" type="button">← Prev</button>
+            <button class="btn play" id="b-play" type="button">▶ Play</button>
+            <button class="btn" id="b-next" type="button">Next →</button>
+            <div class="prog"><i id="prog"></i></div>
+            <span class="ctr" id="ctr"></span>
+          </div>
+          <div class="legend" id="legend"></div>
+        </div>
+        <div class="right">
+          <div class="card stepbox">
+            <div class="slbl" id="s-lbl"></div>
+            <div class="stitle" id="s-title"></div>
+            <div class="desc" id="s-desc"></div>
+            <div class="ins" id="s-ins"></div>
+          </div>
+          <div id="panels" style="display:flex;flex-direction:column;gap:12px"></div>
+        </div>
+      </div>
+      <div class="card tk" style="margin-top:14px"><h2 id="tk-h"></h2><ul id="tk"></ul></div>
+    </section>
+    <section id="ov" hidden></section>
+    <section id="ops" hidden></section>
+    <section id="pre" hidden></section>
+  </main>
+</div>
+
+<style>
+.legend b.sw{width:11px;height:11px;border-radius:3px;border:1.5px solid}
+.legend b.ln{width:18px;height:0;border-top:2.5px solid;border-radius:0}
+.ovt td.yes{color:var(--green);font-family:var(--f-mono);font-size:11.5px}
+.ovt td.nope{color:#ff8a8a;font-family:var(--f-mono);font-size:11.5px}
+pre.rec{margin:0;font-family:var(--f-mono);font-size:11.5px;line-height:1.55;color:#c9d3ea;white-space:pre;overflow-x:auto}
+pre.tree{margin:0;padding:12px 14px;font-family:var(--f-mono);font-size:12px;line-height:1.6;color:#c9d3ea;white-space:pre;overflow-x:auto}
+h3.sub2{font-family:var(--f-disp);font-weight:400;font-size:19px;margin:22px 0 8px}
+.tpl{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px;margin:0 0 14px}
+.tpl div{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:12.5px}
+.tpl b{display:block;font-family:var(--f-mono);font-size:11.5px;color:var(--amber);font-weight:600;margin-bottom:3px}
+.todo{display:grid;gap:6px;margin:0;padding:0;list-style:none;font-size:12.5px}
+.todo li{display:flex;gap:10px;align-items:baseline}
+</style>
+<style>.rule details summary{cursor:pointer;color:var(--muted);font-size:12px;margin-top:4px}.rule details{margin-top:4px;font-family:var(--f-mono);font-size:12px;color:var(--green)}</style>
+<script>
+/* ============================== language ============================== */
+let LANG='en';
+try{ const s=localStorage.getItem('rsa-lang'); if(s==='en'||s==='zh') LANG=s; }catch(e){}
+const tr=(zh,en)=>LANG==='en'?en:zh;
+const L2=x=>Array.isArray(x)?(LANG==='en'?x[1]:x[0]):x;
+
+/* ============================== helpers ============================== */
+const clone = o => JSON.parse(JSON.stringify(o));
+function rec(){ const L=[]; return { L, add(o){ L.push(clone(o)); } }; }
+const tbl = (title, head, rows, hi=[], sub='', rowhi=[]) => ({k:'table', title, head, rows, hi, sub, rowhi});
+const chips = (title, items, sub='') => ({k:'chips', title, items, sub});
+const note = (title, text) => ({k:'note', title, text});
+const code = (title, text) => ({k:'code', title, text});
+const D={
+  cell:(x,y,w,h,v,st,o={})=>({k:'cell',x,y,w,h,v:String(v),st,...o}),
+  txt:(x,y,s,o={})=>({k:'txt',x,y,s:String(s),...o}),
+  rect:(x,y,w,h,o={})=>({k:'rect',x,y,w,h,...o}),
+  line:(x1,y1,x2,y2,o={})=>({k:'line',x1,y1,x2,y2,...o}),
+  node:(x,y,lab,st,o={})=>({k:'node',x,y,lab,st,...o}),
+  poly:(pts,o={})=>({k:'poly',pts,...o}),
+};
+const CS={n:['#141820','#2d3344','#c9d3ea'],dim:['#0e1117','#1c2130','#3e4559'],hot:['#3d2a00','#f5a623','#f5a623'],ok:['#0d3326','#34c98a','#34c98a'],
+  b:['#0f2140','#4f8ef7','#8fb8ff'],p:['#1a1040','#9d7ef7','#bba5ff'],t:['#082828','#2ec4b6','#2ec4b6'],r:['#3a1010','#f05252','#ff8a8a'],ghost:['#0b0d12','#1f2431','#2e3446']};
+const COL={amber:'#f5a623',green:'#34c98a',blue:'#4f8ef7',red:'#f05252',teal:'#2ec4b6',purple:'#9d7ef7',muted:'#8189a0',faint:'#4a5268',text:'#e3e7f0',soft:'#c7cddb',line:'#353c50',dim:'#232836'};
+const ES={n:{s:'#353c50',w:1.8},dim:{s:'#232836',w:1.4},cl:{s:'#4f8ef7',w:2.4},vr:{s:'#f05252',w:2,d:'6 4'},hot:{s:'#f5a623',w:3},ok:{s:'#34c98a',w:3},p:{s:'#9d7ef7',w:2.4},t:{s:'#2ec4b6',w:2.4}};
+const lit=(s,o)=>D.cell(o.x,o.y,o.w||46,o.h||30,s,o.st||'n',{fs:13});
+
+/* table helper reused from the DP page */
+function gridScene(R,C,o){
+  const lw=o.lw||44, cs=o.cs||Math.min(46,Math.floor((500-lw)/C),Math.floor(262/R)), cw=o.cw||cs, W=lw+C*cw, x0=(560-W)/2+lw, y0=o.y0||74, out=[];
+  if(o.cap) out.push(D.txt(280,20,o.cap,{c:'muted',fs:12}));
+  o.cl.forEach(([a,b],j)=>{ const hi=o.colHi===j; out.push(D.txt(x0+j*cw+cw/2,y0-26,a,{c:hi?'amber':'faint',fs:10})); if(b) out.push(D.txt(x0+j*cw+cw/2,y0-11,b,{c:hi?'amber':'soft',fs:12,w:600})); });
+  o.rl.forEach((s,i)=>out.push(D.txt(x0-8,y0+i*cs+cs/2+1,s,{c:o.rowHiSet&&o.rowHiSet.includes(i)?'amber':'soft',fs:11.5,a:'end'})));
+  for(let i=0;i<R;i++) for(let j=0;j<C;j++){ const s=o.st(i,j); if(s==='none') continue;
+    out.push(D.cell(x0+j*cw+1.5,y0+i*cs+1.5,cw-3,cs-3,o.val(i,j),s,{fs:o.fs||(cs<30?11:12.5)})); }
+  if(o.sep!=null) out.push(D.line(x0+o.sep*cw,y0-30,x0+o.sep*cw,y0+R*cs,{s:'faint',w:1,d:'3 3'}));
+  if(o.foot) out.push(D.txt(280,Math.min(368,y0+R*cs+22),o.foot,{c:'amber',fs:12.5}));
+  return out;
+}
+
+/* ============================== modular exponentiation ============================== */
+function simModExp(){
+  const Rc=rec(), X=7, Y=25, N=11, BITS=[1,0,0,1,1]; /* y = 25 = 11001₂, listed from bit 0 */
+  const POW=[7,5,3,9,4];                        /* 7^(2^i) mod 11 */
+  const bitRow=(hiIdx)=>[D.txt(40,64,'y = 25 =',{c:'muted',a:'start',fs:12}),
+    ...[4,3,2,1,0].map((i,k)=>D.cell(130+k*52,48,44,32,BITS[i],hiIdx===i?'hot':(BITS[i]?'b':'dim'),{fs:15})),
+    ...[4,3,2,1,0].map((i,k)=>D.txt(152+k*52,94,`2^${i}`,{c:'faint',fs:10}))];
+  const powRow=(upto,hi,used)=>[D.txt(40,148,tr('平方链','squares'),{c:'muted',a:'start',fs:12}),
+    ...[0,1,2,3,4].map(i=>i<=upto?D.cell(130+i*80,128,64,36,POW[i],i===hi?'hot':(used&&used.includes(i)?'ok':'n'),{fs:14}):D.cell(130+i*80,128,64,36,'',  'ghost')),
+    ...[0,1,2,3,4].map(i=>D.txt(162+i*80,182,`x^${2**i}`,{c:'faint',fs:10.5}))];
+  const accRow=(v,lab)=>[D.txt(40,250,tr('累乘','result'),{c:'muted',a:'start',fs:12}),D.cell(130,228,110,40,v,'p',{fs:16}),D.txt(260,248,lab||'',{c:'soft',a:'start',fs:12})];
+  const PN=x=>[code(tr('递归版本（lecture）','Recursive version (lecture)'),'ModExp(x, y, N):\n  if y = 0: return 1\n  z = ModExp(x, floor(y/2), N)\n  if y even: return z^2 mod N\n  else:      return x * z^2 mod N'),...(x||[])];
+  Rc.add({t:tr('问题：7²⁵ mod 11','Problem: 7²⁵ mod 11'),d:tr('朴素做法：乘 24 次。y 是 n 位数时就是 2ⁿ 次乘法 → 指数时间。\n快速做法：只做 O(n) 次平方和乘法。','Naive: multiply 24 times. When y has n bits that is 2ⁿ multiplications → exponential.\nFast: only O(n) squarings and multiplications.'),
+    ins:tr('「多项式时间」是对输入的位数 n = log N 而言的，不是对 N 的数值。','"Polynomial time" means in the number of bits n = log N, not in the value of N.'),it:'warn',S:[...bitRow(),...powRow(-1)],P:PN()});
+  Rc.add({t:tr('把指数写成二进制','Write the exponent in binary'),d:tr('25 = 16 + 8 + 1 = 11001₂。\n所以 7²⁵ = 7¹⁶ · 7⁸ · 7¹。','25 = 16 + 8 + 1 = 11001₂.\nSo 7²⁵ = 7¹⁶ · 7⁸ · 7¹.'),ins:'',it:'hide',S:[...bitRow(),...powRow(-1)],P:PN()});
+  POW.forEach((v,i)=>Rc.add({t:i===0?tr('x¹ = 7','x¹ = 7'):tr(`平方：x^${2**i} = ${POW[i-1]}² mod 11 = ${v}`,`Square: x^${2**i} = ${POW[i-1]}² mod 11 = ${v}`),
+    d:i===0?tr('从 x mod N 开始。','Start from x mod N.'):tr(`${POW[i-1]}² = ${POW[i-1]**2}，${POW[i-1]**2} mod 11 = ${v}。每一步都先取 mod，数字永远 < N。`,`${POW[i-1]}² = ${POW[i-1]**2}, and ${POW[i-1]**2} mod 11 = ${v}. Reduce after every step so numbers stay below N.`),
+    ins:i===4?tr('n 位指数 → n 次平方。每次是 n 位乘法 + mod，O(n²)。','An n-bit exponent → n squarings, each an n-bit multiply + mod, O(n²).'):'',it:i===4?'info':'hide',S:[...bitRow(i),...powRow(i,i)],P:PN()}));
+  const acc=[[0,7,'7'],[3,8,'7 · 9 = 63 ≡ 8'],[4,10,'8 · 4 = 32 ≡ 10']];
+  acc.forEach(([i,v,lab],k)=>Rc.add({t:tr(`bit ${i} = 1：乘上 x^${2**i}`,`Bit ${i} = 1: multiply in x^${2**i}`),d:tr(`累乘：${lab} (mod 11)。`,`Running product: ${lab} (mod 11).`),
+    ins:k===2?tr('总共 O(n) 次乘法 × O(n²) = O(n³)。','O(n) multiplications × O(n²) each = O(n³).'):'',it:k===2?'done':'hide',
+    S:[...bitRow(i),...powRow(4,i,acc.slice(0,k+1).map(a=>a[0])),...accRow(v,lab)],P:PN([tbl(tr('结果','Result'),['i','bit','x^(2^i) mod 11'],[0,1,2,3,4].map(j=>[String(j),String(BITS[j]),String(POW[j])]),[],'',acc.slice(0,k+1).map(a=>a[0]))])}));
+  Rc.add({t:tr('答案：7²⁵ ≡ 10 (mod 11)','Answer: 7²⁵ ≡ 10 (mod 11)'),d:tr('验证另一种算法：Fermat，7¹⁰ ≡ 1 (mod 11)，25 = 2·10 + 5 → 7⁵ = 7⁴·7 = 3·7 = 21 ≡ 10。','Cross-check with Fermat: 7¹⁰ ≡ 1 (mod 11), 25 = 2·10 + 5 → 7⁵ = 7⁴·7 = 3·7 = 21 ≡ 10.'),
+    ins:tr('N 是质数时可以先把指数 mod (N − 1) 再算。考试没有计算器，这一步能省很多。','When N is prime, reduce the exponent mod (N − 1) first. There is no calculator on the exam, so this saves a lot.'),it:'done',S:[...bitRow(),...powRow(4,-1,[0,3,4]),...accRow(10,'= 7²⁵ mod 11')],P:PN()});
+  return Rc.L;
+}
+
+/* ============================== Euclid + extended Euclid ============================== */
+function simEuclid(){
+  const Rc=rec();
+  const DOWN=[[40,7,5,5],[7,5,1,2],[5,2,2,1],[2,1,2,0],[1,0,'','']];
+  const UP=[[3,-17],[-2,3],[1,-2],[0,1],[1,0]];          /* x, y for each row, a·x + b·y = 1 */
+  const head=[D.txt(70,40,'a',{c:'muted'}),D.txt(140,40,'b',{c:'muted'}),D.txt(210,40,'⌊a/b⌋',{c:'muted'}),D.txt(280,40,'a mod b',{c:'muted'}),D.txt(380,40,'x',{c:'muted'}),D.txt(460,40,'y',{c:'muted'})];
+  const rows=(down,up,hi)=>{ const o=[]; DOWN.forEach((r,i)=>{ if(i>=down) return; const y=60+i*52, st=i===hi?'hot':'n';
+      o.push(D.cell(45,y,50,34,r[0],st),D.cell(115,y,50,34,r[1],st),D.cell(185,y,50,34,r[2],'dim'),D.cell(255,y,50,34,r[3],'dim'));
+      if(up!=null && i>=up) o.push(D.cell(355,y,50,34,UP[i][0],i===up?'hot':'ok'),D.cell(435,y,50,34,UP[i][1],i===up?'hot':'ok')); }); return o; };
+  const PN=x=>[code(tr('Ext-Euclid（DPV 1.2.4）','Ext-Euclid (DPV 1.2.4)'),'ExtEuclid(a, b):   # a >= b >= 0\n  if b = 0: return (1, 0, a)\n  (x\', y\', d) = ExtEuclid(b, a mod b)\n  return (y\', x\' - floor(a/b)*y\', d)'),...(x||[])];
+  Rc.add({t:tr('目标：7⁻¹ mod 40','Goal: 7⁻¹ mod 40'),d:tr('逆元存在 ⇔ gcd(7, 40) = 1。\nExt-Euclid 同时给出 gcd 和满足 40x + 7y = gcd 的 x, y。','The inverse exists ⇔ gcd(7, 40) = 1.\nExt-Euclid returns the gcd and x, y with 40x + 7y = gcd.'),
+    ins:tr('gcd(a, N) > 1 时逆元不存在：例如 4 在 mod 6 下没有逆元。','If gcd(a, N) > 1 there is no inverse: e.g. 4 has none mod 6.'),it:'warn',S:[...head,...rows(1,null,0)],P:PN()});
+  [1,2,3,4].forEach(k=>Rc.add({t:tr(`往下：gcd(${DOWN[k-1][0]}, ${DOWN[k-1][1]}) = gcd(${DOWN[k][0]}, ${DOWN[k][1]})`,`Down: gcd(${DOWN[k-1][0]}, ${DOWN[k-1][1]}) = gcd(${DOWN[k][0]}, ${DOWN[k][1]})`),
+    d:tr(`Euclid 规则 gcd(a, b) = gcd(b, a mod b)：${DOWN[k-1][0]} = ${DOWN[k-1][2]}·${DOWN[k-1][1]} + ${DOWN[k-1][3]}。`,`Euclid's rule gcd(a, b) = gcd(b, a mod b): ${DOWN[k-1][0]} = ${DOWN[k-1][2]}·${DOWN[k-1][1]} + ${DOWN[k-1][3]}.`),
+    ins:k===4?tr('b = 0 停下，gcd = 1。每两步 a 至少减半 → O(n) 轮，每轮 O(n²) → O(n³)。','Stop at b = 0: gcd = 1. Every two rounds a at least halves → O(n) rounds × O(n²) = O(n³).'):'',it:k===4?'info':'hide',S:[...head,...rows(k+1,null,k)],P:PN()}));
+  [4,3,2,1,0].forEach(i=>Rc.add({t:i===4?tr('base case：(x, y) = (1, 0)','Base case: (x, y) = (1, 0)'):tr(`往回：x = y′ = ${UP[i][0]}，y = x′ − ⌊a/b⌋·y′ = ${UP[i][1]}`,`Back up: x = y′ = ${UP[i][0]}, y = x′ − ⌊a/b⌋·y′ = ${UP[i][1]}`),
+    d:i===4?tr('1·1 + 0·0 = 1 = gcd。','1·1 + 0·0 = 1 = gcd.'):tr(`检查：${DOWN[i][0]}·(${UP[i][0]}) + ${DOWN[i][1]}·(${UP[i][1]}) = ${DOWN[i][0]*UP[i][0]+DOWN[i][1]*UP[i][1]}。`,`Check: ${DOWN[i][0]}·(${UP[i][0]}) + ${DOWN[i][1]}·(${UP[i][1]}) = ${DOWN[i][0]*UP[i][0]+DOWN[i][1]*UP[i][1]}.`),
+    ins:i===0?tr('40·3 + 7·(−17) = 1 ⇒ 7·(−17) ≡ 1 (mod 40) ⇒ 7⁻¹ ≡ −17 ≡ 23。验证：7·23 = 161 = 4·40 + 1。','40·3 + 7·(−17) = 1 ⇒ 7·(−17) ≡ 1 (mod 40) ⇒ 7⁻¹ ≡ −17 ≡ 23. Check: 7·23 = 161 = 4·40 + 1.'):'',it:i===0?'done':'hide',
+    S:[...head,...rows(5,i,i)],P:PN(i===0?[chips(tr('结果','Result'),[{x:'gcd = 1'},{x:'x = 3, y = −17',c:'p'},{x:'7⁻¹ mod 40 = 23',c:'ok'}])]:[])}));
+  Rc.add({t:tr('常见错：取错系数 / 忘了取正','Common slips: wrong coefficient / negative answer'),d:tr('要的是 7 前面的系数 y = −17，不是 40 前面的 x = 3（那是 40⁻¹ mod 7）。\n最后要加 N 变成 {0, …, N−1} 里的数：−17 + 40 = 23。','You want y = −17, the coefficient of 7, not x = 3 (that is 40⁻¹ mod 7).\nAdd N at the end to land in {0, …, N−1}: −17 + 40 = 23.'),
+    ins:tr('d = e⁻¹ mod φ(N) 用的就是这一步。','This is exactly how d = e⁻¹ mod φ(N) is computed.'),it:'warn',S:[...head,...rows(5,0,0)],P:PN()});
+  return Rc.L;
+}
+
+/* ============================== Fermat's little theorem ============================== */
+function simFermat(){
+  const Rc=rec(), P=7, A=3, S=[1,2,3,4,5,6], T=S.map(i=>A*i%P);
+  const row=(y,vals,st,lab)=>[D.txt(40,y+18,lab,{c:'muted',a:'start',fs:12}),...vals.map((v,i)=>D.cell(150+i*62,y,50,36,v,typeof st==='function'?st(i):st,{fs:15}))];
+  const arrows=(upto)=>S.slice(0,upto).map((s,i)=>D.line(175+i*62,104,175+(T[i]-1)*62,186,{s:'teal',w:1.6,d:'4 3'}));
+  const PN=x=>[code(tr('定理','Theorem'),'p prime, gcd(a, p) = 1:\n    a^(p-1) = 1 (mod p)\nEuler, gcd(a, N) = 1:\n    a^phi(N) = 1 (mod N)\nphi(pq) = (p-1)(q-1)'),...(x||[])];
+  Rc.add({t:tr('S = {1, …, p−1}，p = 7','S = {1, …, p−1}, p = 7'),d:tr('取 a = 3。证明思路：把 S 的每个元素乘以 a (mod p)。','Take a = 3. Proof idea: multiply every element of S by a (mod p).'),ins:'',it:'hide',S:[...row(68,S,'n','S')],P:PN()});
+  [2,4,6].forEach(k=>Rc.add({t:tr(`a·S：前 ${k} 个`,`a·S: the first ${k}`),d:tr(`3·i mod 7：${S.slice(0,k).map((s,i)=>`3·${s}=${T[i]}`).join('，')}`,`3·i mod 7: ${S.slice(0,k).map((s,i)=>`3·${s}=${T[i]}`).join(', ')}`),
+    ins:k===6?tr('关键引理：a·S 恰好是 S 的一个排列（不会重复，因为 a 可逆）。','Key lemma: a·S is exactly a permutation of S (no repeats, because a is invertible).'):'',it:k===6?'info':'hide',
+    S:[...row(68,S,i=>i<k?'b':'n','S'),...arrows(k),...row(186,T.map((t,i)=>i<k?t:''),i=>i<k?'ok':'ghost','a·S mod 7')],P:PN()}));
+  Rc.add({t:tr('两边连乘','Multiply everything'),d:tr('∏ a·i ≡ ∏ i (mod p)\na^(p−1) · (p−1)! ≡ (p−1)!\n(p−1)! 和 p 互质，可以消掉 ⇒ a^(p−1) ≡ 1。','∏ a·i ≡ ∏ i (mod p)\na^(p−1) · (p−1)! ≡ (p−1)!\n(p−1)! is coprime to p, so cancel it ⇒ a^(p−1) ≡ 1.'),
+    ins:tr('这里 3⁶ = 729 = 104·7 + 1 ≡ 1 (mod 7)。','Here 3⁶ = 729 = 104·7 + 1 ≡ 1 (mod 7).'),it:'done',S:[...row(68,S,'b','S'),...arrows(6),...row(186,T,'ok','a·S mod 7'),D.txt(280,280,'3⁶ ≡ 1 (mod 7)',{c:'green',fs:16,w:600})],P:PN()});
+  Rc.add({t:tr('用法：指数先 mod (p − 1)','Use: reduce the exponent mod (p − 1)'),d:tr('3¹⁰⁰⁰ mod 7：1000 = 166·6 + 4 → 3⁴ = 81 ≡ 4。\n合数 N 用 Euler：指数 mod φ(N)。例：7²²² mod 10，φ(10) = 4，222 ≡ 2 → 49 ≡ 9。','3¹⁰⁰⁰ mod 7: 1000 = 166·6 + 4 → 3⁴ = 81 ≡ 4.\nFor composite N use Euler: exponent mod φ(N). E.g. 7²²² mod 10: φ(10) = 4, 222 ≡ 2 → 49 ≡ 9.'),
+    ins:tr('陷阱：指数是 mod (p − 1)，不是 mod p；N 不是质数时不能用 N − 1。','Trap: the exponent goes mod (p − 1), not mod p; for non-prime N you cannot use N − 1.'),it:'warn',S:[...row(68,S,'b','S'),...row(186,T,'ok','a·S mod 7'),D.txt(280,280,'3¹⁰⁰⁰ ≡ 3⁴ ≡ 4 (mod 7)',{c:'amber',fs:15,w:600})],
+    P:PN([tbl('φ(N)',['N','φ(N)',tr('原因','why')],[['p',"p − 1",tr('1…p−1 都互质','all of 1…p−1 are coprime')],['pq','(p−1)(q−1)',tr('去掉 p 的倍数和 q 的倍数','drop multiples of p and of q')],['10','4','{1, 3, 7, 9}'],['55','40','4 · 10']])])});
+  return Rc.L;
+}
+
+/* ============================== RSA ============================== */
+function simRSA(){
+  const Rc=rec();
+  const box=(x,y,w,lab,val,st)=>[D.rect(x,y,w,64,{s:st==='hot'?'amber':st==='ok'?'green':'line',sw:1.4,f:'#12151c'}),D.txt(x+w/2,y+18,lab,{c:'muted',fs:11}),D.txt(x+w/2,y+44,val,{c:st==='hot'?'amber':st==='ok'?'green':'text',fs:15,w:600})];
+  const keys=(st)=>[D.txt(150,28,tr('Bob（接收者）','Bob (receiver)'),{c:'soft',fs:12}),D.txt(440,28,tr('Alice（发送者）','Alice (sender)'),{c:'soft',fs:12}),
+    ...box(30,44,110,'p, q',st>=1?'5, 11':'?',st===1?'hot':'n'),...box(160,44,110,'N = pq',st>=1?'55':'?',st===1?'hot':'n'),
+    ...box(30,124,110,'φ(N)',st>=2?'40':'?',st===2?'hot':'n'),...box(160,124,110,'e',st>=3?'3':'?',st===3?'hot':'n'),
+    ...box(95,204,110,'d = e⁻¹ mod φ',st>=4?'27':'?',st===4?'hot':'n'),
+    D.line(280,76,380,76,{s:st>=5?'teal':'dim',w:2,d:'5 4'}),D.txt(330,64,tr('公开 (N, e)','publish (N, e)'),{c:st>=5?'teal':'faint',fs:10.5})];
+  const msg=(st)=>[...box(390,44,140,'m',st>=6?'7':'?',st===6?'hot':'n'),...box(390,124,140,'c = mᵉ mod N',st>=6?'13':'?',st===6?'hot':'n'),
+    D.line(380,156,280,300,{s:st>=7?'amber':'dim',w:2,d:'5 4'}),...box(160,284,200,'cᵈ mod N',st>=7?'7 = m ✓':'?',st>=7?'ok':'n')];
+  const PN=x=>[code(tr('RSA 协议','RSA protocol'),'Bob:   pick primes p, q;  N = pq\n       phi = (p-1)(q-1)\n       pick e with gcd(e, phi) = 1\n       d = e^-1 mod phi   (Ext-Euclid)\n       publish (N, e); keep d\nAlice: c = m^e mod N\nBob:   m = c^d mod N'),...(x||[])];
+  const S=k=>[...keys(k),...msg(k)];
+  Rc.add({t:tr('想法：单向但有 trapdoor','Idea: one-way, with a trapdoor'),d:tr('加密 m ↦ mᵉ mod N 谁都能算；解密要 d，而算 d 需要 φ(N)，算 φ(N) 需要分解 N。','Anyone can compute m ↦ mᵉ mod N; decrypting needs d, d needs φ(N), and φ(N) needs the factorization of N.'),
+    ins:tr('安全性假设：大整数分解很难（没有已知多项式算法，也不知道是 NP-complete）。','Security assumption: factoring large integers is hard (no known poly algorithm, and not known to be NP-complete).'),it:'info',S:S(0),P:PN()});
+  Rc.add({t:tr('1. 选两个质数','1. Pick two primes'),d:tr('p = 5，q = 11，N = 55。真实场景是随机生成 n 位质数（见「随机质数」页）。','p = 5, q = 11, N = 55. In practice these are random n-bit primes (see the primality page).'),ins:'',it:'hide',S:S(1),P:PN()});
+  Rc.add({t:tr('2. φ(N) = (p − 1)(q − 1)','2. φ(N) = (p − 1)(q − 1)'),d:tr('φ(55) = 4 · 10 = 40。','φ(55) = 4 · 10 = 40.'),ins:tr('不是 N − 1 = 54！N − 1 只在 N 是质数时才是 φ(N)。','Not N − 1 = 54! That is φ(N) only when N is prime.'),it:'warn',S:S(2),P:PN()});
+  Rc.add({t:tr('3. 选 e，gcd(e, φ) = 1','3. Pick e with gcd(e, φ) = 1'),d:tr('e = 3：gcd(3, 40) = 1 ✓。\ne = 5 不行（gcd = 5），e = 2 也不行。','e = 3: gcd(3, 40) = 1 ✓.\ne = 5 fails (gcd = 5), and so does e = 2.'),
+    ins:tr('检查的是 gcd(e, φ(N))，不是 gcd(e, N)。','Check gcd(e, φ(N)), not gcd(e, N).'),it:'warn',S:S(3),P:PN()});
+  Rc.add({t:tr('4. d = e⁻¹ mod φ(N)','4. d = e⁻¹ mod φ(N)'),d:tr('3d ≡ 1 (mod 40)：3·27 = 81 = 2·40 + 1 ⇒ d = 27。用 Ext-Euclid 算。','3d ≡ 1 (mod 40): 3·27 = 81 = 2·40 + 1 ⇒ d = 27. Computed with Ext-Euclid.'),ins:'',it:'hide',S:S(4),P:PN()});
+  Rc.add({t:tr('5. 公开 (N, e) = (55, 3)','5. Publish (N, e) = (55, 3)'),d:tr('p、q、φ、d 都保密。','p, q, φ and d stay secret.'),ins:'',it:'hide',S:S(5),P:PN()});
+  Rc.add({t:tr('6. 加密 m = 7','6. Encrypt m = 7'),d:tr('c = 7³ mod 55 = 343 mod 55 = 343 − 330 = 13。','c = 7³ mod 55 = 343 mod 55 = 343 − 330 = 13.'),ins:tr('要求 m < N，且（为了课上证明）gcd(m, N) = 1。','Requires m < N and (for the lecture proof) gcd(m, N) = 1.'),it:'info',S:S(6),P:PN()});
+  const SQ=[[0,13],[1,4],[2,16],[3,36],[4,31]];
+  Rc.add({t:tr('7. 解密 13²⁷ mod 55','7. Decrypt 13²⁷ mod 55'),d:tr('27 = 11011₂ = 16 + 8 + 2 + 1。\n平方链：13, 4, 16, 36, 31。\n13·4 = 52；52·36 = 1872 ≡ 2；2·31 = 62 ≡ 7。','27 = 11011₂ = 16 + 8 + 2 + 1.\nSquares: 13, 4, 16, 36, 31.\n13·4 = 52; 52·36 = 1872 ≡ 2; 2·31 = 62 ≡ 7.'),
+    ins:tr('cᵈ = m^(ed) = m^(1 + kφ) = m·(m^φ)^k ≡ m (Euler)。','cᵈ = m^(ed) = m^(1 + kφ) = m·(m^φ)^k ≡ m (Euler).'),it:'done',S:S(7),P:PN([tbl(tr('13^(2^i) mod 55','13^(2^i) mod 55'),['i','bit','value'],SQ.map(([i,v])=>[String(i),String([1,1,0,1,1][i]),String(v)]),[],'',[0,1,3,4])])});
+  Rc.add({t:tr('陷阱','Pitfalls'),d:tr('• gcd(m, N) > 1：m 是 p 或 q 的倍数 → 泄露分解。\n• m 太小、e 太小：mᵉ < N，取 mod 没起作用，直接开 e 次方。\n• 同一个 m 用 e = 3 发给 3 个人：CRT 还原 m³。\n解决：随机 padding。','• gcd(m, N) > 1: m is a multiple of p or q → leaks the factorization.\n• Small m and small e: mᵉ < N, so the mod does nothing; just take the e-th root.\n• The same m sent with e = 3 to 3 people: CRT recovers m³.\nFix: random padding.'),
+    ins:tr('运行时间：keygen、加密、解密都是 O(n³)（modexp + Ext-Euclid）。','Runtime: keygen, encryption and decryption are all O(n³) (modexp + Ext-Euclid).'),it:'warn',S:S(7),P:PN()});
+  return Rc.L;
+}
+
+/* ============================== primality ============================== */
+function simPrime(){
+  const Rc=rec();
+  const test=(y,N,a,res,st)=>[D.rect(30,y,500,58,{s:st==='r'?'red':st==='ok'?'green':st==='hot'?'amber':'line',sw:1.4,f:'#12151c'}),
+    D.txt(50,y+20,`N = ${N}`,{c:'soft',a:'start',fs:13,w:600}),D.txt(50,y+42,`a = ${a}`,{c:'muted',a:'start',fs:12}),
+    D.txt(300,y+30,`${a}^${N-1} mod ${N} = ${res}`,{c:st==='r'?'red':st==='ok'?'green':'amber',fs:14,w:600})];
+  const PN=x=>[code(tr('Fermat 测试','Fermat test'),'pick random a in {1, ..., N-1}\nif a^(N-1) = 1 (mod N): output "prime"\nelse:                    output "composite"\nrepeat k times'),...(x||[])];
+  Rc.add({t:tr('随机质数怎么来','Where random primes come from'),d:tr('随机取 n 位数 r，测试是不是质数，不是就重来。\n质数定理：约 1/n 的 n 位数是质数 → 期望 O(n) 次。','Pick a random n-bit r, test it, retry if not prime.\nPrime number theorem: about 1/n of n-bit numbers are prime → O(n) tries expected.'),
+    ins:tr('不能靠分解来测试（那是指数时间）；用 Fermat 小定理的逆否。','We cannot test by factoring (exponential); use the contrapositive of Fermat\'s little theorem.'),it:'info',S:[],P:PN()});
+  Rc.add({t:tr('Fermat witness','Fermat witness'),d:tr('如果 a^(N−1) ≢ 1 (mod N)，N 一定是合数，a 叫 Fermat witness。\n反过来不成立：a^(N−1) ≡ 1 不能证明 N 是质数。','If a^(N−1) ≢ 1 (mod N), N must be composite; a is a Fermat witness.\nThe converse fails: a^(N−1) ≡ 1 does not prove N prime.'),ins:'',it:'hide',
+    S:[...test(40,341,3,56,'r')],P:PN()});
+  Rc.add({t:tr('骗子：341 = 11 · 31','A liar: 341 = 11 · 31'),d:tr('2³⁴⁰ ≡ 1 (mod 341)：base 2 被骗了。\n3³⁴⁰ ≡ 56：base 3 是 witness，抓住了。','2³⁴⁰ ≡ 1 (mod 341): base 2 is fooled.\n3³⁴⁰ ≡ 56: base 3 is a witness and catches it.'),
+    ins:tr('trivial witness：gcd(a, N) > 1 的 a。non-trivial witness：和 N 互质却让测试失败的 a。','Trivial witness: an a with gcd(a, N) > 1. Non-trivial witness: an a coprime to N that still fails the test.'),it:'info',
+    S:[...test(40,341,2,1,'hot'),...test(118,341,3,56,'r')],P:PN()});
+  Rc.add({t:tr('关键引理：至少一半是 witness','Key lemma: at least half are witnesses'),d:tr('如果 N 有一个 non-trivial witness，那么 {1, …, N−1} 里至少一半都是 witness。\n证明：把每个「骗子」b 映射到 a·b，得到不同的 witness。','If N has one non-trivial witness, then at least half of {1, …, N−1} are witnesses.\nProof: map each liar b to a·b, which gives distinct witnesses.'),
+    ins:tr('所以一次随机测试出错概率 ≤ 1/2；k 次独立测试 ≤ 1/2ᵏ。','So one random trial errs with probability ≤ 1/2; k independent trials ≤ 1/2ᵏ.'),it:'done',S:[...test(40,341,2,1,'hot'),...test(118,341,3,56,'r')],
+    P:PN([tbl(tr('出错概率','Error probability'),['N',tr('输出 prime 时','when it says prime'),tr('输出 composite 时','when it says composite')],[[tr('质数','prime'),tr('总是对','always right'),tr('不会发生','never happens')],[tr('合数（非 Carmichael）','composite (non-Carmichael)'),'≤ 1/2ᵏ',tr('总是对','always right')]])])});
+  Rc.add({t:tr('例外：Carmichael 数','Exception: Carmichael numbers'),d:tr('561 = 3 · 11 · 17：所有和 561 互质的 a 都满足 a⁵⁶⁰ ≡ 1。没有 non-trivial witness。\n课上忽略它们（很稀有）；真正的算法用 Miller–Rabin 处理。','561 = 3 · 11 · 17: every a coprime to 561 satisfies a⁵⁶⁰ ≡ 1. There is no non-trivial witness.\nThe lecture ignores them (they are rare); Miller–Rabin handles them in practice.'),
+    ins:tr('one-sided error：说 composite 一定对；说 prime 可能错。','One-sided error: "composite" is always right; "prime" may be wrong.'),it:'warn',
+    S:[...test(40,561,2,1,'hot'),...test(118,561,5,1,'hot'),...test(196,561,7,1,'hot'),D.txt(280,290,tr('全部 = 1，却是合数','all = 1, yet composite'),{c:'red',fs:14,w:600})],P:PN()});
+  return Rc.L;
+}
+
+/* ============================== Bloom filter ============================== */
+function simBloom(){
+  const Rc=rec(), M=10;
+  const ITEMS=[['cat',[1,4]],['dog',[4,7]],['fox',[2,9]]];
+  const bits=(set,hi,hiSt)=>[...Array(M).keys()].map(i=>D.cell(40+i*50,150,44,44,set.has(i)?1:0,hi&&hi.includes(i)?hiSt:(set.has(i)?'b':'dim'),{fs:15})).concat([...Array(M).keys()].map(i=>D.txt(62+i*50,212,i,{c:'faint',fs:10})));
+  const word=(w,pos,st)=>[D.cell(220,50,120,40,w,st,{fs:15}),...pos.map(p=>D.line(280,92,62+p*50,148,{s:st==='r'?'red':st==='ok'?'green':'amber',w:2}))];
+  const PN=x=>[code(tr('操作','Operations'),'Insert(x): for i = 1..k: B[h_i(x)] = 1\nQuery(x):  return AND of B[h_i(x)], i = 1..k\nfalse positive  ~ (1 - e^(-kn/m))^k\nbest k = (m/n) ln 2'),...(x||[])];
+  let set=new Set();
+  Rc.add({t:tr('m = 10 位，k = 2 个 hash','m = 10 bits, k = 2 hashes'),d:tr('所有位初始为 0。只支持插入和查询，不支持删除。','All bits start at 0. Supports insert and query only, no deletion.'),ins:tr('用途：大量查询、能接受少量误判（如恶意网址黑名单）。','Use: many lookups with a small tolerable false-positive rate (e.g. a malicious-URL blacklist).'),it:'info',S:bits(set),P:PN()});
+  ITEMS.forEach(([w,pos],k)=>{ pos.forEach(p=>set.add(p)); const snap=new Set(set);
+    Rc.add({t:tr(`插入 "${w}"`,`Insert "${w}"`),d:tr(`h₁, h₂ → 位 ${pos.join('、')}，都设为 1。`,`h₁, h₂ → bits ${pos.join(', ')}, both set to 1.`),ins:k===1?tr('位 4 被两个元素共用：这就是误判的来源。','Bit 4 is shared by two items: that is where false positives come from.'):'',it:k===1?'info':'hide',S:[...word(w,pos,'hot'),...bits(snap,pos,'hot')],P:PN()}); });
+  const full=new Set(set);
+  Rc.add({t:tr('查询 "bee" → 一定不在','Query "bee" → definitely absent'),d:tr('位 3、7：位 3 是 0 → 返回 No。No 永远正确（没有 false negative）。','Bits 3 and 7: bit 3 is 0 → return No. A No is always correct (no false negatives).'),ins:'',it:'hide',S:[...word('bee',[3,7],'ok'),...bits(full,[3,7],'ok')],P:PN()});
+  Rc.add({t:tr('查询 "owl" → false positive','Query "owl" → false positive'),d:tr('位 1、7 都是 1（来自 cat 和 dog），但 owl 从没插入过 → 误判。','Bits 1 and 7 are both 1 (from cat and dog), but owl was never inserted → a false positive.'),
+    ins:tr('一个位仍为 0 的概率 ≈ e^(−kn/m)；误判率 ≈ (1 − e^(−kn/m))ᵏ。这里 n = 3：(1 − e^(−0.6))² ≈ 0.20。','P(a bit is still 0) ≈ e^(−kn/m); false-positive rate ≈ (1 − e^(−kn/m))ᵏ. Here n = 3: (1 − e^(−0.6))² ≈ 0.20.'),it:'warn',S:[...word('owl',[1,7],'r'),...bits(full,[1,7],'r')],
+    P:PN([tbl(tr('误判率（m/n = 10）','False-positive rate (m/n = 10)'),['k','(1 − e^(−k/10))^k'],[[1,'0.095'],[3,'0.017'],[5,'0.0094'],[7,'0.0082'],[10,'0.010']],[],'',[3])])});
+  Rc.add({t:tr('最优 k','The best k'),d:tr('k = (m/n) ln 2 时误判率最小，约 (1/2)ᵏ ≈ 0.6185^(m/n)。\nm/n = 10 → k ≈ 6.9，误判率 ≈ 0.8%。','k = (m/n) ln 2 minimizes the rate, giving about (1/2)ᵏ ≈ 0.6185^(m/n).\nm/n = 10 → k ≈ 6.9, false-positive rate ≈ 0.8%.'),
+    ins:tr('同一讲的 balls-into-bins：n 个球随机扔进 n 个桶，最大负载 Θ(log n / log log n)；power of two choices（选两个桶中较空的）降到 O(log log n)。','From the same lecture, balls into bins: n balls into n bins gives max load Θ(log n / log log n); the power of two choices (use the emptier of two bins) drops it to O(log log n).'),it:'done',S:bits(full),P:PN()});
+  return Rc.L;
+}
+
+/* ============================== data ============================== */
+const CATS={c1:['模运算','Modular arithmetic'],c2:['RSA 与质数','RSA and primes'],c3:['Hashing','Hashing']};
+const ALGOS=[
+ {id:'modexp',cat:'c1',abbr:'ModExp',hn:['重复平方','repeated squaring'],name:'Fast modular exponentiation',c:'--blue',rt:'O(n³)',cap:['7²⁵ mod 11','7²⁵ mod 11'],
+  in:['x, y, N（n 位）','x, y, N (n bits)'],out:['xʸ mod N','xʸ mod N'],req:['每一步都取 mod；<span class="warn">朴素的 y − 1 次乘法是指数时间</span>','Reduce at every step; <span class="warn">the naive y − 1 multiplications are exponential</span>'],
+  sim:()=>simModExp(),
+  tk:[['O(n) 次乘法 × 每次 O(n²) = O(n³)。','O(n) multiplications × O(n²) each = O(n³).'],['N 是质数：指数先 mod (N − 1)；N = pq：指数 mod φ(N)。','N prime: reduce the exponent mod (N − 1); N = pq: mod φ(N).'],['手算技巧：用负数代表元，例如 31 ≡ −2 (mod 33)。','Hand trick: use negative representatives, e.g. 31 ≡ −2 (mod 33).'],['2ⁿ mod 5、3ⁿ mod 7 这类「末位 / 周期」题都先找周期。','For "last digit / period" questions like 2ⁿ mod 5 or 3ⁿ mod 7, find the cycle first.']]},
+ {id:'euclid',cat:'c1',abbr:'Ext-Euclid',hn:['gcd + 逆元','gcd + inverse'],name:'Euclid and extended Euclid',c:'--purple',rt:'O(n³)',cap:['7⁻¹ mod 40','7⁻¹ mod 40'],
+  in:['a ≥ b ≥ 0','a ≥ b ≥ 0'],out:['(x, y, d)：d = gcd(a, b) = ax + by','(x, y, d): d = gcd(a, b) = ax + by'],req:['逆元存在 ⇔ <span class="warn">gcd(a, N) = 1</span>；存在时唯一','An inverse exists ⇔ <span class="warn">gcd(a, N) = 1</span>; it is unique when it exists'],
+  sim:()=>simEuclid(),
+  tk:[['gcd(a, b) = gcd(b, a mod b)；a mod b < a/2 → O(n) 轮。','gcd(a, b) = gcd(b, a mod b); a mod b < a/2 → O(n) rounds.'],['a⁻¹ mod N = Ext-Euclid(N, a) 里 a 的系数，再 mod N 变成正数。','a⁻¹ mod N = the coefficient of a from Ext-Euclid(N, a), taken mod N to make it positive.'],['只要 ax + by = 1 有整数解，就说明 gcd = 1（反过来也对）。','If ax + by = 1 has an integer solution then gcd = 1 (and conversely).']]},
+ {id:'fermat',cat:'c1',abbr:'Fermat',hn:['a^(p−1) ≡ 1','a^(p−1) ≡ 1'],name:"Fermat's little theorem and Euler's theorem",c:'--teal',rt:'—',cap:['p = 7，a = 3','p = 7, a = 3'],
+  in:['质数 p，gcd(a, p) = 1','prime p, gcd(a, p) = 1'],out:['a^(p−1) ≡ 1 (mod p)','a^(p−1) ≡ 1 (mod p)'],req:['Euler：a^φ(N) ≡ 1，<span class="warn">需要 gcd(a, N) = 1</span>','Euler: a^φ(N) ≡ 1, <span class="warn">needs gcd(a, N) = 1</span>'],
+  sim:()=>simFermat(),
+  tk:[['aᵖ ≡ a (mod p) 对所有 a 成立；a^(p−1) ≡ 1 需要 a 不是 p 的倍数。','aᵖ ≡ a (mod p) holds for every a; a^(p−1) ≡ 1 needs a not a multiple of p.'],['φ(p) = p − 1，φ(pq) = (p − 1)(q − 1)。','φ(p) = p − 1, φ(pq) = (p − 1)(q − 1).'],['Fermat 的逆命题是假的（341、561），所以只能用来证明「合数」。','The converse of Fermat is false (341, 561), so it can only prove "composite".']]},
+ {id:'rsa',cat:'c2',abbr:'RSA',hn:['keygen · 加密 · 解密','keygen · encrypt · decrypt'],name:'RSA (DPV 1.4.2)',c:'--amber',rt:'O(n³)',cap:['p = 5，q = 11，e = 3','p = 5, q = 11, e = 3'],
+  in:['质数 p, q；e 满足 gcd(e, φ) = 1','primes p, q; e with gcd(e, φ) = 1'],out:['公钥 (N, e)，私钥 d','public key (N, e), private key d'],req:['<span class="warn">d = e⁻¹ mod φ(N)</span>，不是 mod N','<span class="warn">d = e⁻¹ mod φ(N)</span>, not mod N'],
+  sim:()=>simRSA(),
+  tk:[['正确性：ed = 1 + kφ ⇒ m^(ed) = m·(m^φ)ᵏ ≡ m。','Correctness: ed = 1 + kφ ⇒ m^(ed) = m·(m^φ)ᵏ ≡ m.'],['e 合法 ⇔ gcd(e, (p−1)(q−1)) = 1。e = 3 时需要 p、q 都 ≢ 1 (mod 3)。','e is valid ⇔ gcd(e, (p−1)(q−1)) = 1. With e = 3, p and q must both be ≢ 1 (mod 3).'],['考试手算：e 小、N 小，用重复平方 + 负数代表元。','By hand on the exam: small e and N; use repeated squaring + negative representatives.'],['已知 φ(N) 和 N 就能分解 N：p + q = N − φ + 1。','Knowing φ(N) and N factors N: p + q = N − φ + 1.']]},
+ {id:'prime',cat:'c2',abbr:'Primality',hn:['Fermat 测试','Fermat test'],name:'Random primes and the Fermat test',c:'--red',rt:'O(kn³)',cap:['341 与 561','341 and 561'],
+  in:['n 位数 N','an n-bit N'],out:['prime / composite','prime / composite'],req:['<span class="warn">只有说 prime 时可能错</span>，概率 ≤ 1/2ᵏ（忽略 Carmichael）','<span class="warn">Only "prime" can be wrong</span>, with probability ≤ 1/2ᵏ (ignoring Carmichael)'],
+  sim:()=>simPrime(),
+  tk:[['质数密度 ≈ 1/n → 期望 O(n) 次尝试，每次 O(n³)。','Prime density ≈ 1/n → O(n) tries expected, O(n³) each.'],['witness 存在 ⇒ 至少一半是 witness ⇒ 每次 ≤ 1/2 出错。','A witness exists ⇒ at least half are witnesses ⇒ each trial errs with probability ≤ 1/2.'],['Carmichael 数（561, 1105, …）骗过所有互质的 a。','Carmichael numbers (561, 1105, …) fool every coprime a.']]},
+ {id:'bloom',cat:'c3',abbr:'Bloom',hn:['k 个 hash · 误判','k hashes · false positives'],name:'Bloom filters (RA3)',c:'--green',rt:'O(k) / op',cap:['m = 10，k = 2，n = 3','m = 10, k = 2, n = 3'],
+  in:['m 位数组，k 个 hash','an m-bit array, k hashes'],out:['Query：yes / no','Query: yes / no'],req:['<span class="warn">可能 false positive，没有 false negative</span>','<span class="warn">False positives possible, no false negatives</span>'],
+  sim:()=>simBloom(),
+  tk:[['误判率 ≈ (1 − e^(−kn/m))ᵏ；最优 k = (m/n) ln 2。','False-positive rate ≈ (1 − e^(−kn/m))ᵏ; best k = (m/n) ln 2.'],['不能删除：清掉一个位会影响别的元素。','No deletion: clearing a bit affects other items.'],['Balls into bins 最大负载 Θ(log n / log log n)；two choices → O(log log n)。','Balls into bins max load Θ(log n / log log n); two choices → O(log log n).']]},
+];
+
+/* ============================== rendering ============================== */
+const NS='http://www.w3.org/2000/svg';
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+let A=null, STEPS=[], cur=0, timer=null, VIEW='ov';
+const LEGF=()=>({modexp:[['b',tr('bit = 1','bit = 1')],['hot',tr('当前','current')],['ok',tr('乘进结果','multiplied in')],['p',tr('累乘','result')]],
+  euclid:[['n','(a, b)'],['hot',tr('当前行','current row')],['ok','(x, y)']],
+  fermat:[['b','S'],['ok','a·S mod p']],
+  prime:[],
+  bloom:[['b',tr('已设为 1','set to 1')],['hot',tr('本次插入','this insert')],['ok',tr('有 0 → No','has a 0 → No')],['r','false positive']],
+  rsa:[]});
+function mk(tag,attrs,parent){ const e=document.createElementNS(NS,tag); for(const k in attrs) e.setAttribute(k,attrs[k]); parent.appendChild(e); return e; }
+
+function applyStatic(){
+  document.documentElement.lang=LANG==='en'?'en':'zh-CN';
+  document.title=tr('RSA 与模运算 总复习','RSA & Modular Arithmetic Review');
+  $('t-h1').textContent=tr('RSA 与模运算 总复习','RSA & Modular Arithmetic Review');
+  $('t-sub').textContent=tr('CS-6515 Exam 5 · 快速幂 · Ext-Euclid · Fermat / Euler · RSA · 质数测试 · Bloom filter','CS-6515 Exam 5 · modexp · Ext-Euclid · Fermat / Euler · RSA · primality · Bloom filters');
+  $('t-keys').innerHTML=tr('<kbd>←</kbd> <kbd>→</kbd> 单步 · <kbd>Space</kbd> 播放 · <kbd>[</kbd> <kbd>]</kbd> 换页','<kbd>←</kbd> <kbd>→</kbd> step · <kbd>Space</kbd> play · <kbd>[</kbd> <kbd>]</kbd> switch');
+  $('lang').textContent=LANG==='en'?'中文':'English';
+  $('lang').setAttribute('aria-label',tr('切换到英文','Switch to Chinese'));
+  $('nav').setAttribute('aria-label',tr('算法索引','Algorithm index'));
+  $('k-req').textContent=tr('要求 / 注意','Requirements / notes');
+  $('tk-h').textContent=tr('考点 · 陷阱','Exam points · traps');
+  $('g').setAttribute('aria-label',tr('演示','Animation'));
+}
+function buildNav(){
+  const nav=$('nav'); nav.innerHTML='';
+  const g0=document.createElement('div'); g0.className='grp'; g0.innerHTML=`<div class="grp-l">${tr('总览','Overview')}</div>`;
+  [['ov',tr('公式表','Formula sheet'),tr('定理 + runtime','theorems + runtimes')],['ops',tr('手算流程','By hand'),tr('考试步骤','exam procedures')],['pre',tr('陷阱表','Traps'),tr('常见错误','common mistakes')]].forEach(([id,ab,hn])=>{
+    const b=document.createElement('button'); b.type='button'; b.className='nb'; b.dataset.id=id; b.style.setProperty('--c','var(--text)');
+    b.innerHTML=`<span class="ab">${ab}</span><span class="hn">${hn}</span>`; b.onclick=()=>select(id); g0.appendChild(b); });
+  nav.appendChild(g0);
+  Object.keys(CATS).forEach(cat=>{ const gr=document.createElement('div'); gr.className='grp'; gr.innerHTML=`<div class="grp-l">${L2(CATS[cat])}</div>`;
+    ALGOS.filter(a=>a.cat===cat).forEach(a=>{ const b=document.createElement('button'); b.type='button'; b.className='nb'; b.dataset.id=a.id; b.style.setProperty('--c',`var(${a.c})`);
+      b.innerHTML=`<span class="ab">${a.abbr}</span><span class="hn">${L2(a.hn)}</span>`; b.onclick=()=>select(a.id); gr.appendChild(b); });
+    nav.appendChild(gr); });
+}
+
+/* [name, statement, when it applies, example] */
+const FACTS=[
+ ['模运算基础','Modular basics',[
+  [['同余','Congruence'],'x ≡ y (mod N) ⇔ N | (x − y)',['把 x 换成 x mod N 不改变结果（加、减、乘、幂）','Replacing x by x mod N never changes +, −, ×, powers'],'38 ≡ 3 (mod 5)'],
+  [['代入规则','Substitution'],'x ≡ x′, y ≡ y′ ⇒ x + y ≡ x′ + y′, xy ≡ x′y′',['可以随时用负数代表元','Negative representatives are always allowed'],'31 ≡ −2 (mod 33)'],
+  [['除法','Division'],'a / b ≡ a · b⁻¹ (mod N)',['<span class="warn">只有 gcd(b, N) = 1 才能除</span>','<span class="warn">Only when gcd(b, N) = 1</span>'],tr('4x ≡ 2 (mod 6) 不能直接两边除以 2','4x ≡ 2 (mod 6): cannot just divide by 2')],
+ ]],
+ ['逆元与 gcd','Inverses and gcd',[
+  [['逆元存在性','Inverse existence'],tr('a⁻¹ mod N 存在 ⇔ gcd(a, N) = 1','a⁻¹ mod N exists ⇔ gcd(a, N) = 1'),['存在时唯一（在 {0, …, N−1} 中）','Unique in {0, …, N−1} when it exists'],'7⁻¹ ≡ 23 (mod 40)'],
+  [['Euclid','Euclid'],'gcd(a, b) = gcd(b, a mod b)',['a ≥ b；b = 0 时返回 a','a ≥ b; return a when b = 0'],'gcd(252, 198) = 18'],
+  [['Bézout','Bézout'],'∃ x, y：ax + by = gcd(a, b)',['Ext-Euclid 求出 x, y','Ext-Euclid finds x, y'],'40·3 + 7·(−17) = 1'],
+ ]],
+ ['定理','Theorems',[
+  [['Fermat 小定理','Fermat\'s little theorem'],tr('p 质数，p ∤ a ⇒ a^(p−1) ≡ 1 (mod p)','p prime, p ∤ a ⇒ a^(p−1) ≡ 1 (mod p)'),['指数 mod (p − 1)','Reduce exponents mod (p − 1)'],'2⁵⁰⁰ ≡ 1 (mod 5)'],
+  [['Euler 定理','Euler\'s theorem'],'gcd(a, N) = 1 ⇒ a^φ(N) ≡ 1 (mod N)',['φ(pq) = (p − 1)(q − 1)','φ(pq) = (p − 1)(q − 1)'],'7²²² ≡ 9 (mod 10)'],
+  [['RSA 正确性','RSA correctness'],'ed ≡ 1 (mod φ) ⇒ (mᵉ)ᵈ ≡ m (mod N)',['课上证明假设 gcd(m, N) = 1','The lecture proof assumes gcd(m, N) = 1'],'13²⁷ ≡ 7 (mod 55)'],
+ ]],
+ ['随机化','Randomized',[
+  [['质数密度','Prime density'],tr('P(n 位随机数是质数) ≈ 1/n','P(random n-bit number is prime) ≈ 1/n'),['期望 O(n) 次尝试','O(n) tries expected'],'≈ 1/(n ln 2)'],
+  [['Fermat 测试','Fermat test'],tr('合数且有 witness ⇒ ≥ 一半 a 是 witness','composite with a witness ⇒ ≥ half of the a are witnesses'),['k 次出错 ≤ 1/2ᵏ','k rounds err ≤ 1/2ᵏ'],tr('341：base 2 被骗，base 3 抓到','341: base 2 fooled, base 3 catches it')],
+  [['Bloom filter','Bloom filter'],'FP ≈ (1 − e^(−kn/m))ᵏ',['k* = (m/n) ln 2，FP ≈ 0.6185^(m/n)','k* = (m/n) ln 2, FP ≈ 0.6185^(m/n)'],'m/n = 10 → 0.8%'],
+ ]]];
+const RT=[['x + y, x − y','O(n)'],['x · y',tr('O(n²)（课上的 schoolbook）','O(n²) (schoolbook, as in lecture)')],['x mod N','O(n²)'],[tr('xʸ mod N 朴素','xʸ mod N naive'),'O(2ⁿ · n²) ✗'],[tr('xʸ mod N 重复平方','xʸ mod N repeated squaring'),'O(n³)'],['Euclid gcd','O(n³)'],['Ext-Euclid / a⁻¹ mod N','O(n³)'],[tr('RSA keygen / 加密 / 解密','RSA keygen / encrypt / decrypt'),'O(n³)'],[tr('Fermat 测试 k 轮','Fermat test, k rounds'),'O(k n³)'],[tr('分解 N（已知最好）','Factoring N (best known)'),tr('非多项式','not polynomial')]];
+function buildOverview(){
+  let h=`<h2>${tr('公式表','Formula sheet')}</h2><p>${tr('Exam 5 的 RSA / 模运算题是选择、填数字、多选。没有计算器，数字会很小，但要能手算 mod 幂、逆元和整套 RSA。n = 数字的位数。','Exam 5 RSA and modular-arithmetic questions are multiple choice, fill-in-a-number and check-all. There is no calculator; the numbers are small, but you must compute modular powers, inverses and a whole RSA round by hand. n = the number of bits.')}</p>`;
+  h+=`<div class="card tw"><table class="ovt" style="min-width:860px"><thead><tr><th>${tr('名称','Name')}</th><th>${tr('内容','Statement')}</th><th>${tr('条件 / 用法','Conditions / use')}</th><th>${tr('例子','Example')}</th></tr></thead><tbody>`;
+  FACTS.forEach(([gz,ge,rows])=>{ h+=`<tr class="cat"><td colspan="4">${tr(gz,ge)}</td></tr>`;
+    rows.forEach(([n,s,c,e])=>{ h+=`<tr><td style="font-weight:600">${L2(n)}</td><td class="m">${s}</td><td>${L2(c)}</td><td class="m" style="color:var(--muted)">${e}</td></tr>`; }); });
+  h+='</tbody></table></div>';
+  h+=`<h3 class="sub2">${tr('运行时间（n 位输入）','Runtimes (n-bit inputs)')}</h3><div class="card tw"><table class="ovt"><thead><tr><th>${tr('操作','Operation')}</th><th>${tr('时间','Time')}</th></tr></thead><tbody>`+
+     RT.map(([a,b])=>`<tr><td>${a}</td><td class="m">${b}</td></tr>`).join('')+'</tbody></table></div>';
+  h+='<div class="rule" style="margin-top:14px">'+
+   tr('<div><b>为什么是 n 位</b>输入大小是 log N 位。和数值 N 成正比的算法（例如试除到 √N、乘 y − 1 次）都是指数时间。</div>','<div><b>Why bits</b>The input size is log N bits. Anything proportional to the value N (trial division up to √N, y − 1 multiplications) is exponential.</div>')+
+   tr('<div><b>RSA 的安全性</b>依赖「分解很难」。分解在 NP 中，但不知道是不是 NP-complete，也不知道在不在 P。</div>','<div><b>Why RSA is safe</b>It relies on factoring being hard. Factoring is in NP, but it is not known to be NP-complete or in P.</div>')+
+   tr('<div><b>Euler vs Fermat</b>Fermat 是 N = p 时的特例（φ(p) = p − 1）。RSA 里 N = pq，用的是 Euler。</div>','<div><b>Euler vs Fermat</b>Fermat is the special case N = p (φ(p) = p − 1). RSA has N = pq, so it uses Euler.</div>')+
+   tr('<div><b>one-sided error</b>Fermat 测试说 composite 一定对；说 prime 可能错。Bloom filter 说 No 一定对；说 Yes 可能错。</div>','<div><b>One-sided error</b>The Fermat test is always right when it says composite and may be wrong when it says prime. A Bloom filter is always right on No and may be wrong on Yes.</div>')+
+   '</div>';
+  $('ov').innerHTML=h;
+}
+
+/* [task, ✓ steps, ✗ mistake, note] */
+const PROCS=[
+ [['xʸ mod N','xʸ mod N'],'1. reduce x mod N (allow negatives)\n2. if N prime: y <- y mod (N-1)\n   if N = pq, gcd(x,N)=1: y <- y mod phi(N)\n3. write y in binary\n4. square: x, x^2, x^4, ... (mod N)\n5. multiply the 1-bits, reducing each time','compute x^y in full, then mod\nreduce y mod N',['先找周期也行：2ⁿ mod 5 周期 4','Finding the cycle also works: 2ⁿ mod 5 has period 4']],
+ [['a⁻¹ mod N','a⁻¹ mod N'],'1. check gcd(a, N) = 1\n2. Ext-Euclid(N, a): table of a, b, floor(a/b)\n3. back-substitute: x = y\', y = x\' - q*y\'\n4. answer = coefficient of a, mod N\n5. verify a * answer = 1 (mod N)','use the coefficient of N\nleave the answer negative',['小数字直接试：3 · 27 = 81 ≡ 1 (mod 40)','For small numbers just try: 3 · 27 = 81 ≡ 1 (mod 40)']],
+ [['RSA keygen','RSA keygen'],'1. N = pq\n2. phi = (p-1)(q-1)\n3. check gcd(e, phi) = 1\n4. d = e^-1 mod phi\n5. public (N, e), private d','phi = N - 1\nd = e^-1 mod N\ncheck gcd(e, N)',['p = 7, q = 13, e = 3：φ = 72，gcd(3, 72) = 3 ✗','p = 7, q = 13, e = 3: φ = 72, gcd(3, 72) = 3 ✗']],
+ [['RSA 加密 / 解密','RSA encrypt / decrypt'],'encrypt: c = m^e mod N\ndecrypt: m = c^d mod N\ncheck: c = m^e again','encrypt with d\nm >= N',['用负数：31 ≡ −2 (mod 33) ⇒ 31⁷ ≡ −128 ≡ 4','Use negatives: 31 ≡ −2 (mod 33) ⇒ 31⁷ ≡ −128 ≡ 4']],
+ [['判断 Fermat witness','Is a a Fermat witness?'],'compute a^(N-1) mod N\n!= 1  -> witness, N composite\n== 1  -> no conclusion','"= 1, so N is prime"',['341 = 11 · 31：2³⁴⁰ ≡ 1，3³⁴⁰ ≡ 56','341 = 11 · 31: 2³⁴⁰ ≡ 1, 3³⁴⁰ ≡ 56']],
+];
+function buildOps(){
+  let h=`<h2>${tr('手算流程','Procedures by hand')}</h2><p>${tr('考试没有草稿纸和计算器（Exam 4 起禁止实体纸），所以每一步都要让数字保持很小。','There is no scratch paper or calculator on the exam (physical paper was banned from Exam 4 on), so keep every number small.')}</p>`;
+  h+=`<div class="card tw"><table class="ovt" style="min-width:900px"><thead><tr><th>${tr('任务','Task')}</th><th>✓ ${tr('步骤','Steps')}</th><th>✗ ${tr('常见错','Common slip')}</th><th>${tr('例子','Example')}</th></tr></thead><tbody>`;
+  PROCS.forEach(([t,ok,bad,n])=>{ h+=`<tr><td class="op">${L2(t)}</td><td class="yes" style="white-space:pre-wrap">${esc(ok)}</td><td class="nope" style="white-space:pre-wrap">${esc(bad)}</td><td class="how">${L2(n)}</td></tr>`; });
+  h+='</tbody></table></div>';
+  h+=`<h3 class="sub2">${tr('练习（答案点开看）','Practice (click for the answer)')}</h3><div class="rule" style="margin-top:0">`+
+   [['3¹⁰⁰ mod 7','100 = 16·6 + 4 → 3⁴ = 81 ≡ 4'],['5⁻¹ mod 12','5·5 = 25 ≡ 1 → 5'],['p = 3, q = 11, e = 7: d = ?','φ = 20, 7·3 = 21 ≡ 1 → d = 3'],['(N, e) = (33, 7), m = 2: c = ?','2⁷ = 128 = 3·33 + 29 → 29'],['gcd(1071, 462)','1071 = 2·462 + 147; 462 = 3·147 + 21; 147 = 7·21 → 21']]
+   .map(([q,a])=>`<div><b>${q}</b><details><summary>${tr('看答案','show')}</summary>${a}</details></div>`).join('')+'</div>';
+  $('ops').innerHTML=h;
+}
+
+/* [statement, verdict, why] */
+const TRAPS=[
+ [['d = e⁻¹ mod N','d = e⁻¹ mod N'],'no',['要 mod φ(N) = (p−1)(q−1)','Must be mod φ(N) = (p−1)(q−1)']],
+ [['φ(pq) = pq − 1','φ(pq) = pq − 1'],'no',['那是 N 为质数时的 φ','That is φ only when N is prime']],
+ [['e 合法 ⇔ gcd(e, N) = 1','e valid ⇔ gcd(e, N) = 1'],'no',['看 gcd(e, φ(N))','Check gcd(e, φ(N))']],
+ [['a^(N−1) ≡ 1 (mod N) ⇒ N 是质数','a^(N−1) ≡ 1 (mod N) ⇒ N prime'],'no',['Fermat 的逆命题；341、561 是反例','The converse of Fermat; 341 and 561 are counterexamples']],
+ [['p 质数 ⇒ aᵖ ≡ a (mod p) 对所有 a','p prime ⇒ aᵖ ≡ a (mod p) for all a'],'any',['对 p | a 也成立（两边都 ≡ 0）','Also holds when p | a (both sides ≡ 0)']],
+ [['3²⁰ mod 11：20 mod 11 = 9 → 3⁹','3²⁰ mod 11: 20 mod 11 = 9 → 3⁹'],'no',['指数 mod (p − 1) = 10：3²⁰ ≡ 3⁰ = 1','Reduce mod p − 1 = 10: 3²⁰ ≡ 3⁰ = 1']],
+ [['4 在 mod 6 下有逆元','4 has an inverse mod 6'],'no',['gcd(4, 6) = 2','gcd(4, 6) = 2']],
+ [['重复平方是 O(log y) 次乘法','Repeated squaring uses O(log y) multiplications'],'any',['= O(n)；总时间 O(n³)','= O(n); total O(n³)']],
+ [['Euclid 是 O(n) 时间','Euclid runs in O(n) time'],'no',['O(n) 轮 × O(n²) 每轮 = O(n³)','O(n) rounds × O(n²) per round = O(n³)']],
+ [['Fermat 测试 k 轮后，N 是合数的概率 ≤ 1/2ᵏ','After k Fermat rounds, P(N composite) ≤ 1/2ᵏ'],'req',['准确说法：合数（非 Carmichael）被判成 prime 的概率 ≤ 1/2ᵏ','Precisely: a composite (non-Carmichael) N passes all k rounds with probability ≤ 1/2ᵏ']],
+ [['Bloom filter 可能 false negative','A Bloom filter can give false negatives'],'no',['插入的位永远是 1；只可能 false positive','Inserted bits stay 1; only false positives']],
+ [['RSA 用 e = 3 永远安全','RSA with e = 3 is always safe'],'no',['m³ < N 时直接开立方；同一 m 发 3 个人可用 CRT','If m³ < N take the cube root; the same m to 3 people falls to CRT']],
+];
+function buildPre(){
+  const lv=(l,t)=>`<span class="lv ${l}">${t}</span>`;
+  let h=`<h2>${tr('陷阱表','Trap table')}</h2><p>${tr('选择题最常见的干扰项。','The most common distractors in multiple-choice questions.')}</p>`;
+  h+=`<div class="pkey">${lv('any',tr('对','true'))}${lv('req',tr('要看措辞','depends on wording'))}${lv('no',tr('错','false'))}</div>`;
+  h+=`<div class="card tw"><table class="ovt pm" style="min-width:720px"><thead><tr><th>${tr('说法','Statement')}</th><th>${tr('判断','Verdict')}</th><th>${tr('原因','Why')}</th></tr></thead><tbody>`;
+  TRAPS.forEach(([s,l,w])=>{ h+=`<tr><td class="m">${L2(s)}</td><td>${lv(l,l==='any'?'✓':l==='req'?'~':'✗')}</td><td>${L2(w)}</td></tr>`; });
+  h+='</tbody></table></div>';
+  $('pre').innerHTML=h;
+}
+
+const STATIC=['ov','ops','pre'];
+function select(id, keep){
+  stop(); VIEW=id;
+  document.querySelectorAll('.nb').forEach(b=>b.classList.toggle('on',b.dataset.id===id));
+  try{ history.replaceState(null,'','#'+id); }catch(e){}
+  if(STATIC.includes(id)){ $('algo').hidden=true; STATIC.forEach(x=>$(x).hidden=x!==id); A=null; if(!keep) window.scrollTo({top:0}); return; }
+  $('algo').hidden=false; STATIC.forEach(x=>$(x).hidden=true);
+  A=ALGOS.find(a=>a.id===id); if(!A.steps) A.steps=A.sim(); STEPS=A.steps;
+  cur=keep?Math.min(cur,STEPS.length-1):0;
+  document.documentElement.style.setProperty('--ac',`var(${A.c})`);
+  $('a-abbr').textContent=A.abbr; $('a-name').textContent=A.name; $('a-rt').textContent=A.rt;
+  $('s-in').innerHTML=L2(A.in); $('s-out').innerHTML=L2(A.out); $('s-req').innerHTML=L2(A.req);
+  $('g-cap').textContent=L2(A.cap); $('tk').innerHTML=A.tk.map(t=>`<li>${L2(t)}</li>`).join('');
+  $('legend').innerHTML=(LEGF()[A.id]||[]).map(([k,lab])=>{ if(k[0]==='-'){ const e=ES[k.slice(1)]; return `<span><b class="ln" style="border-top-color:${e.s};border-top-style:${e.d?'dashed':'solid'}"></b>${lab}</span>`; }
+    const c=CS[k]; return `<span><b class="sw" style="background:${c[0]};border-color:${c[1]}"></b>${lab}</span>`; }).join('');
+  render();
+}
+function draw(svg,p){
+  if(p.k==='cell'){ const c=CS[p.st]||CS.n; mk('rect',{x:p.x,y:p.y,width:p.w,height:p.h,rx:4,fill:c[0],stroke:c[1],'stroke-width':1.6},svg);
+    if(p.v!==''){ const t=mk('text',{x:p.x+p.w/2,y:p.y+p.h/2+1,'text-anchor':'middle','dominant-baseline':'middle','font-size':p.fs||13,'font-weight':600,fill:c[2]},svg); t.textContent=p.v; } }
+  else if(p.k==='txt'){ if(p.s==='') return; const t=mk('text',{x:p.x,y:p.y,'text-anchor':p.a||'middle','dominant-baseline':'middle','font-size':p.fs||12,'font-weight':p.w||400,fill:COL[p.c]||p.c||COL.muted,class:'el'},svg); t.textContent=p.s; }
+  else if(p.k==='rect'){ mk('rect',{x:p.x,y:p.y,width:p.w,height:p.h,rx:p.r??6,fill:p.f||'none',stroke:COL[p.s]||p.s||COL.line,'stroke-width':p.sw||1.5,'stroke-dasharray':p.d||'none'},svg); }
+  else if(p.k==='line'){ mk('line',{x1:p.x1,y1:p.y1,x2:p.x2,y2:p.y2,stroke:COL[p.s]||p.s||COL.line,'stroke-width':p.w||1.4,'stroke-dasharray':p.d||'none','stroke-linecap':'round'},svg); }
+  else if(p.k==='poly'){ mk('polygon',{points:p.pts.map(q=>q.map(v=>v.toFixed(1)).join(',')).join(' '),fill:p.f||'none',stroke:p.s||'none','stroke-width':p.sw||1.5},svg); }
+  else if(p.k==='node'){ const c=CS[p.st]||CS.n, r=p.r||22; mk('circle',{cx:p.x,cy:p.y,r,fill:c[0],stroke:c[1],'stroke-width':2.2},svg);
+    if(p.lab){ const t=mk('text',{x:p.x,y:p.y+1,'text-anchor':'middle','dominant-baseline':'middle','font-size':p.lab.length>2?12:14,'font-weight':600,fill:c[2]},svg); t.textContent=p.lab; } }
+}
+function render(){
+  const s=STEPS[cur], svg=$('g'); svg.innerHTML='';
+  (s.S||[]).forEach(p=>draw(svg,p));
+  $('g-badge').textContent=`step ${cur}`;
+  $('s-lbl').textContent=`STEP ${cur} / ${STEPS.length-1}`; $('s-title').textContent=s.t; $('s-desc').textContent=s.d;
+  const ins=$('s-ins'); ins.hidden=!s.ins||s.it==='hide'; ins.className='ins '+(s.it||'info'); ins.textContent=s.ins||'';
+  $('panels').innerHTML=(s.P||[]).map(panel).join('');
+  $('b-prev').disabled=cur===0; $('b-next').disabled=cur===STEPS.length-1;
+  $('prog').style.width=(STEPS.length>1?cur/(STEPS.length-1)*100:0)+'%'; $('ctr').textContent=`${cur} / ${STEPS.length-1}`;
+}
+function panel(p){
+  const head=`<h3>${esc(p.title)}${p.sub?` <small>${esc(p.sub)}</small>`:''}</h3>`;
+  if(p.k==='chips') return `<div class="card pnl">${head}<div class="chips">${p.items.map(i=>`<span class="chip ${i.c||''}">${esc(i.x)}</span>`).join('')}</div></div>`;
+  if(p.k==='note') return `<div class="card pnl">${head}<div style="font-family:var(--f-mono);font-size:17px;color:var(--ac)">${esc(p.text)}</div></div>`;
+  if(p.k==='code') return `<div class="card pnl">${head}<pre class="rec">${esc(p.text)}</pre></div>`;
+  const hi=new Set(p.hi||[]), rh=new Set(p.rowhi||[]);
+  return `<div class="card pnl">${head}<div class="tw"><table class="dt"><thead><tr>${p.head.map(h=>`<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>`+
+    p.rows.map((r,i)=>`<tr class="${rh.has(i)?'rh':''}">${r.map((c,j)=>`<td class="${hi.has(i+','+j)?'hi':''}">${esc(c)}</td>`).join('')}</tr>`).join('')+`</tbody></table></div></div>`;
+}
+function stop(){ if(timer){clearInterval(timer);timer=null;} $('b-play').textContent='▶ Play'; }
+function go(d){ if(!A) return; const n=cur+d; if(n<0||n>STEPS.length-1) return; cur=n; render(); }
+function setLang(l){
+  LANG=l; try{ localStorage.setItem('rsa-lang',l); }catch(e){}
+  ALGOS.forEach(a=>a.steps=null);
+  applyStatic(); buildNav(); buildOverview(); buildOps(); buildPre(); select(VIEW,true);
+}
+$('lang').onclick=()=>setLang(LANG==='en'?'zh':'en');
+$('b-prev').onclick=()=>{stop();go(-1);}; $('b-next').onclick=()=>{stop();go(1);};
+$('b-play').onclick=()=>{ if(timer){stop();return;} if(cur===STEPS.length-1){cur=0;render();}
+  $('b-play').textContent='⏸ Pause'; timer=setInterval(()=>{ if(cur<STEPS.length-1){cur++;render();} else stop(); },2400); };
+document.addEventListener('keydown',e=>{ if(e.target.closest&&e.target.closest('input,textarea,button')&&e.key===' ') return;
+  if(e.key==='ArrowRight'){stop();go(1);} else if(e.key==='ArrowLeft'){stop();go(-1);}
+  else if(e.key===' '&&A){e.preventDefault();$('b-play').click();}
+  else if(e.key===']'||e.key==='['){ const ids=[...STATIC,...ALGOS.map(a=>a.id)]; const i=ids.indexOf(VIEW); const j=(i+(e.key===']'?1:-1)+ids.length)%ids.length; select(ids[j]); } });
+
+applyStatic(); buildNav(); buildOverview(); buildOps(); buildPre();
+const h0=(location.hash||'').slice(1);
+select([...STATIC,...ALGOS.map(a=>a.id)].includes(h0)?h0:'ov');
+</script>
+
+</body></html>
