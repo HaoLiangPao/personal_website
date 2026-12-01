@@ -45,6 +45,7 @@ flowchart LR
 - [[Polynomial-Time Reduction]]
 - [[Cook-Levin Theorem]]
 - [[Pseudo-Polynomial Time]]
+- [[Halting Problem]]：不可判定，NP-hard 但不在 NP
 
 ## 二、怎么证明一个问题是 NP-complete
 - [[Proving NP-Completeness]]
@@ -53,7 +54,7 @@ flowchart LR
 ## 三、经典 NP-complete 问题
 - [[SAT]]、[[3SAT]]、[[2SAT]]、[[Horn-SAT]]、[[2SAT vs 3SAT]]
 - [[Independent Set]]、[[Clique]]、[[Vertex Cover]]
-- [[Subset Sum]]
+- [[Subset Sum]]、[[Knapsack NP-Completeness]]
 - [[Rudrata Path and Cycle]]、[[Traveling Salesman Problem]]
 - [[3D Matching]]、[[Zero-One Equations]]、[[Integer Linear Programming]]
 
@@ -68,6 +69,7 @@ flowchart LR
 - [[Linear Programming]]
 - [[LP Standard Form]]
 - [[Simplex Algorithm]]
+- [[Checking LP Feasibility and Unboundedness]]
 - [[LP Duality]]
 - [[Weak and Strong Duality]]
 - [[Complementary Slackness]]

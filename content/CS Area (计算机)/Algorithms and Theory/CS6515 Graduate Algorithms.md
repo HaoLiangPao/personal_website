@@ -144,3 +144,7 @@ draft: false
 </ul>
 </div>
 </div>
+
+## Atomic notes · 原子笔记
+- [[RSA and Modular Arithmetic Overview]]：RSA & modular arithmetic, 14 notes from modular exponentiation to primality testing（RSA 与模运算，从模幂到质数测试共 14 篇）
+- [[Master Theorem]]：solving divide-and-conquer recurrences（分治递推）

@@ -39,6 +39,14 @@ flowchart LR
 | [[Subset Sum]] | 一个下标子集 | 求和后与 $t$ 比较 |
 | [[Rudrata Path and Cycle]] | 一个顶点排列 | 检查每点出现一次、相邻有边 |
 | 合数判定 | 一个非平凡因子 | 做一次除法 |
+| $k$-Coloring（课程例子） | 每个顶点的颜色 | 检查每条边两端颜色不同、只用了 $k$ 种，$O(n+m)$ |
+| MST 的 search 版（课程例子） | 一棵生成树 | 检查是树、总重 $\le$ 目标；它其实在 P 里（Kruskal） |
+| [[Knapsack NP-Completeness\|Knapsack]] search 版 | 一个物品子集 | 重量 $\le B$、价值 $\ge g$ |
+
+## 课程的定义：search problem
+CS6515 按 DPV Ch. 8 的说法，把 NP 定义成 **search problem** 的类：给实例 $I$，要么输出一个解 $S$，要么在无解时输出 NO；并且存在一个关于 $\lvert I\rvert$ 多项式时间的验证算法 $V(I,S)$，$S$ 是解时返回 true。这和上面的判定版定义只差"返回解"还是"返回 YES"：search 版的解就是判定版的证书。考试里写"某问题在 NP"，就是给出这个 $V$ 并说明运行时间。
+
+- **优化版一般不在 NP**：Max IS、Max Clique、优化版 Knapsack 给你一个解，无法在多项式时间确认它是最优的。加上目标参数 $g$ 或 $b$ 的 search 版才在 NP 里。
 
 ## 为什么 NP 很大
 几乎所有你想得到的"搜索某个结构"的问题都在 NP 里。DPV 的观察：给定一个数学命题，"找它的一个证明"也是 NP 问题，因为写得足够详细的证明可以被机械地逐行检查。这也是人们相信 $P\ne NP$ 的原因之一，见 [[P vs NP]]。
@@ -51,6 +59,8 @@ flowchart LR
 
 ## Connections
 - [[Class P]]、[[NP-Hard]]、[[NP-Complete]]、[[P vs NP]]
+- [[Halting Problem]]：NP-hard 但不在 NP 的例子
 
 ## Sources
-- DPV, *Algorithms*, [Ch. 8](https://people.eecs.berkeley.edu/~vazirani/algorithms/chap8.pdf) §8.2（"NP stands for nondeterministic polynomial time"）
+- DPV, *Algorithms*, [Ch. 8](https://people.eecs.berkeley.edu/~vazirani/algorithms/chap8.pdf) §8.1（search problem 的定义）、§8.2（"NP stands for nondeterministic polynomial time"）
+- CS6515 讲课 NP1: Definitions（Search Problems、SAT in NP、Colorings in NP、MST in NP、Knapsack Search in NP）

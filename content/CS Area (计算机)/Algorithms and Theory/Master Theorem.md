@@ -2,118 +2,80 @@
 title: Master Theorem
 tags:
   - CS
+  - OMSCS
+type: concept
+source: omscs
+Status: growing
+aliases:
+  - 主定理
 draft: false
 ---
-## Definition 
-There are many data we want to study together like a paired data point described in the [[#Application]] section. (volume of the trade and the price of the stock bought). Aggregating them together will ease the decision making process.
+## Definition
+**主定理（Master Theorem）**：分治算法的递推式
+$$T(n)=aT(n/b)+O(n^d),\qquad a>0,\ b>1,\ d\ge0$$
+的解，取决于 $a$ 和 $b^d$ 的大小关系（等价地，$d$ 和 $\log_ba$ 的大小关系）：
 
+| 情况 | 结果 | 谁主导 |
+| --- | --- | --- |
+| $d>\log_ba$（$a<b^d$） | $O(n^d)$ | 根：合并代价 |
+| $d=\log_ba$（$a=b^d$） | $O(n^d\log n)$ | 每层一样多 |
+| $d<\log_ba$（$a>b^d$） | $O(n^{\log_ba})$ | 叶子：子问题的数量 |
 
-## Application
+## Key Terms
+| 中文 | English | 含义 |
+| --- | --- | --- |
+| 子问题数 | $a$ | 每次递归调用几次 |
+| 缩小比例 | $b$ | 子问题规模是 $n/b$ |
+| 合并代价指数 | $d$ | 本层切分与合并的工作是 $O(n^d)$ |
+| 递归树 | Recursion tree | 第 $j$ 层有 $a^j$ 个规模 $n/b^j$ 的子问题 |
 
+## 为什么是这三种情况
+画递归树：第 $j$ 层有 $a^j$ 个子问题，每个规模 $n/b^j$，本层工作合计
+$$a^j\cdot O\big((n/b^j)^d\big)=O(n^d)\cdot\big(\tfrac{a}{b^d}\big)^j.$$
+从根到叶共 $\log_bn$ 层，总工作是公比为 $r=a/b^d$ 的几何级数：
+- $r<1$：每往下一层工作变少，**第一层（根）**主导，$O(n^d)$。
+- $r=1$：每层工作都是 $O(n^d)$，乘以 $\log_bn$ 层，$O(n^d\log n)$。
+- $r>1$：每往下一层工作变多，**最后一层（叶子）**主导。叶子有 $a^{\log_bn}=n^{\log_ba}$ 个，$O(n^{\log_ba})$。
 
-## Conceptual Approach to solving Recurrence
-For students who don't like memorizing seemingly arbitrary formulas, here's a quick crash course on the conceptual approach to solving recurrences that are covered by the Master Theorem. I developed these concepts by solving several recurrences by hand until I noticed patterns, and since then have never had to look back at the Master Theorem--I truly don't know it. I personally strongly prefer this approach because I find conceptual understanding to be much more enduring and meaningful as a learner. Of course your learning style may lean towards memorizing formulae, and that's fine too!
+直觉：比较"子问题增殖得多快"（$a$）和"每个子问题的合并代价缩小得多快"（$b^d$）。谁快谁主导；一样快就每层平分，多一个 $\log n$。
 
-The runtime of a recurrence conceptually comes from two places: 
-- work due to subproblem proliferation
-- work done to merge subproblem results.
+```mermaid
+flowchart TD
+    A["T(n) = aT(n/b) + O(n^d)"] --> R["第 j 层工作 = O(n^d)·(a/b^d)^j"]
+    R --> C{"比较 a 和 b^d"}
+    C -->|"a < b^d"| D1["根主导：O(n^d)"]
+    C -->|"a = b^d"| D2["每层相同：O(n^d log n)"]
+    C -->|"a > b^d"| D3["叶子主导：O(n^(log_b a))"]
+```
 
-For example, in the recurrence $T(n)=4T(n/2)+O(n)$, the $4T(n/2)$ characterizes the work due to subproblem proliferation, and the $O(n)$ characterizes the work done to merge subproblem results. *(Note that I use the term "merge" rather loosely here to describe whatever postprocessing work is performed on the subproblem results at each layer of recursion, such as the merge operation in mergesort.)*
+## 例子
+| 递推式 | $a,b,d$ | 比较 | 结果 |
+| --- | --- | --- | --- |
+| Binary Search：$T(n/2)+O(1)$ | $1,2,0$ | $1=2^0$ | $O(\log n)$ |
+| Merge Sort：$2T(n/2)+O(n)$ | $2,2,1$ | $2=2^1$ | $O(n\log n)$ |
+| Karatsuba：$3T(n/2)+O(n)$ | $3,2,1$ | $3>2$ | $O(n^{\log_23})\approx O(n^{1.585})$ |
+| Strassen：$7T(n/2)+O(n^2)$ | $7,2,2$ | $7>4$ | $O(n^{\log_27})\approx O(n^{2.81})$ |
+| $8T(n/2)+O(n^2)$ | $8,2,2$ | $8>4$ | $O(n^3)$ |
+| $3T(n/4)+O(n)$ | $3,4,1$ | $3<4$ | $O(n)$ |
+| $25T(n/5)+O(n^2)$ | $25,5,2$ | $25=25$ | $O(n^2\log n)$ |
 
-### Part 1: Determining work due to subproblem proliferation.
-This is probably best illustrated with examples.
-$$
-T(n)=2T(n/2) 
-$$
-- two subproblems
-- half the size, just as much work as before.
-$$
-T(n)=5T(n/5)
-$$
+用脚本按 $T(1)=1$ 精确计算了表中后五个递推式（$n=b^6,b^9,b^{12}$），与预测阶之比都收敛到常数，阶都对。
 
-$$
-T(n)=8T(n/8)
-$$
-All of those are $O(n)$, since **we made the subproblems smaller, but still had the same total amount of work.**
+## CS6515 的写法
+课程讲课（DC3）只推导了合并代价为 $O(n)$ 的特例 $T(n)=aT(n/b)+O(n)$：$a>b$ 时 $O(n^{\log_ba})$，$a=b$ 时 $O(n\log n)$，$a<b$ 时 $O(n)$。这就是上表 $d=1$ 的情形。
 
+## Gotchas
+- **只适用于等分的子问题**。FastSelect（median of medians）的 $T(n/5)+T(7n/10)+O(n)$ 不是 $aT(n/b)$ 的形式，要看每层总规模 $\tfrac15+\tfrac7{10}=\tfrac9{10}<1$，得到 $O(n)$。
+- **合并代价带 $\log$ 时不在三种情况里**。例如 $2T(n/2)+O(n\log n)$：每层工作是 $O(n\log(n/2^j))$，总和是 $O(n\log^2n)$。一般地，$a=b^d$ 且合并代价是 $n^d\log^kn$ 时结果是 $O(n^d\log^{k+1}n)$（CLRS 第 4 章的扩展情形）。用脚本核对过 $2T(n/2)+n\log n$ 的阶。
+- 子问题个数 $a$ 和缩小比例 $b$ 互相独立：$2T(n/3)$ 是 2 个规模 $n/3$ 的子问题，结果 $O(n^{\log_32})\approx O(n^{0.63})$（合并代价更大时由合并主导）。
+- 只有一个子问题、合并代价 $O(1)$ 时是 $O(\log n)$，不是 $O(1)$。
+- 对数的底在 $O(\log n)$ 里无所谓，在**指数** $n^{\log_ba}$ 里很要紧。
 
-*Algorithms like **Two Pointer** act like this, we divide the problem in to 2 subproblems but each has n/2 items*
+## Connections
+- [[Running Time of Number-Theoretic Algorithms]]：大整数乘法的复杂度决定了模幂和 RSA 的复杂度
+- [[CS6515 Graduate Algorithms]]
 
-Here are several problems with quadratic subproblem proliferation; the problems got smaller, but we ended up with more of them:
-$$
-T(n)=4T(n/2)
-$$
-
-$$
-T(n)=9T(n/3)
-$$
-
-$$
-T(n)=100T(n/10)
-$$
-
-Those are all $O(n^2)$ since **the total amount of work to be done is growing quadratically**.
-
-$$
-T(n)=8T(n/2)
-$$
-$$
-T(n)=64T(n/4)
-$$$$
-T(n)=125T(n/5)
-$$
-
-Those are all $O(n^3)$. The **problems got smaller, but we ended up with way more of them. Etc.**
-
-*It could be a non-integer exponent, and that's when we need logs*. Consider the middle one below.
-
-$$
-T(n)=4T(n/2)→O(n^2)
-$$
-$$
-T(n)=7T(n/2)
-$$
-$$
-T(n)=8T(n/2)→O(n^3)
-$$
-
-We could estimate it to be $O(n^{2.8})$, which is pretty close. We could more accurately say it's $O(n\log⁡_27)$, since that is, by definition, the exponent that turns 2 into 7. This even works if we get less subproblems than the linear case:
-
-$$
-T(n)=2T(n/3)→O(n^{\log⁡_3​2})≈O(n^{0.631})
-$$
-
-Of course, if we only end up with a single problem at each step, we'll shrink down to a single unit of work:
-
-$$
-T(n)=T(n/2)→O(1)
-$$
-
-The above is probably the hardest part of this. There are now **three possibilities** when you compare the work from subproblem proliferation with the work from merging (postprocessing) the results from the subproblems into the final answer:
-
-- The work due to subproblem proliferation dominates--the vast majority of the work occurs at the lowest level of recursion. Keep this dominant runtime as the overall runtime.
-
-- The work due to merging results dominates--the vast majority of the work occurs at the highest level of recursion. Keep this dominant runtime as the overall runtime.
-
-- The two tie--each level of $O(\log_⁡n)$ levels of recursion is the same amount of work, so the work at each level is multiplied by ⁡$\log_n$ to get the overall result.*
-
-Here are a few overall examples:
-
-$$
-T(n)=8T(n/2)+O(n^2)
-$$
-
-Well that's $O(n^3)$ from subproblem proliferation vs. $O(n^2)$ for merge, and the former dominates. It's $O(n^3)$ overall.
-
-$$T(n)=3T(n/4)+O(n)$$
-
-That's $O(n\log_⁡4^3)≈O(n^{0.792})$ vs. $O(n)$, so $O(n)$ dominates.
-$$
-T(n)=25T(n/5)+O(n^2)
-$$
-This example has $O(n^2)$ work due to subproblem proliferation and $O(n^2)$ work due to merging subproblem results. Since it's a tie, this works out to $O(n^2*logn)$.
-
-*A few terms ago an astute student discovered a very niche edge case that falls into the "tie" category. From that conversation:  
-  
-Ok after crunching it out by hand I do see that there's a unique edge case hidden in there that I'd never been aware of before, and I'd still need to work out some more examples to feel totally confident that I've grasped it. It's a bit awkward to squeeze into the intuitive framework, but what it comes down to is that $O(n^k)$ from subproblem proliferation and $O(n^k*\log_⁡n)$ from merge are close enough to tie, leading to $O(n^k*log⁡n*log⁡n)$ runtime based on the tie case described in the original post.
-
+## Sources
+- DPV, *Algorithms*, [Ch. 2](https://people.eecs.berkeley.edu/~vazirani/algorithms/chap2.pdf) §2.2 Recurrence relations（Master theorem：$T(n)=aT(\lceil n/b\rceil)+O(n^d)$，三种情况与递归树证明）
+- CLRS, *Introduction to Algorithms*, 3rd ed., §4.5 The master method（含 $\log^k n$ 的扩展情形见 §4.6 与习题 4.6-2）
+- CS6515 讲课 DC3: Solving Recurrences（General Recurrence）

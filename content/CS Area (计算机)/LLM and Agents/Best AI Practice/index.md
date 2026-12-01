@@ -33,9 +33,11 @@ draft: true
 | 派活与验收 | `ship-check` | 验收和上线关卡 | 现有 skill 去项目化 |
 | 测试与观测 | `synthetic-pilot` | persona 代理试用 | 从做法新提炼 |
 | 交接与收尾 | `round-closeout` | 收尾、交接、汇报 | 从做法新提炼 |
+| 交接与收尾 | `session-handoff` | 判断何时 compact / clear / 换会话，写交接文件，执行清空 | 从 2026-11-30 CS6515 长会话提炼 |
 | 理解代码 | `understand` | 为陌生代码库生成文档 | 现有 skill 原样复制 |
 | 知识整理 | `atomic-note-review` | 审核并改写原子笔记：核对事实、中英文术语表、配图、出处 | 从 CS Area 改写实战提炼 |
 | 知识整理 | `garden-harvest` | 把对话收割成原子笔记，维护学习者画像和待写清单 | 从 Claudian 协作复盘提炼 |
 | 知识整理 | `garden-audit` | 图谱审计：薄弱枢纽、孤岛、缺失链接、跨领域 spark | 从 2026-11-28 图谱审计提炼 |
+| 知识整理 | `course-notes` | 课程模块 → 原子笔记：对照讲课补缺、以课程版本为准、写备战路径 | 从 2026-11-29 CS6515 NP/LP 补全提炼 |
 
 「新提炼」的 skill 和所有角色文件还没有以这种形式实际运行过，第一次用时要留意。实际在用的全局规则、agent 和 skill 放在 vault 的隐藏目录 `.claude/user/`（git 跟踪，`~/.claude` 里是指向它们的链接，说明见 `.claude/README.md`）。本目录是给网站用的文档副本。

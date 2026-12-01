@@ -48,6 +48,7 @@ flowchart LR
 - 一个无界 ⟹ 另一个不可行（弱对偶：若 primal 无界，没有 dual 可行解能做上界）。
 - 一个有最优值 ⟹ 另一个也有最优值，值相等。
 - "两个都不可行"是可能的，"两个都无界"不可能。
+- 实际判断一个 LP 是否无界：先用辅助 LP 确认 primal 可行，再看 dual 是否可行，见 [[Checking LP Feasibility and Unboundedness]]。
 
 ## Gotchas
 - 弱对偶的方向取决于 primal 是 max：**max 的值 ≤ min 的值**。

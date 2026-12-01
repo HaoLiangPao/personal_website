@@ -32,7 +32,7 @@ NP-complete 恰好是 NP 与 NP-hard 的交集：NP ∩ NP-hard = NP-complete。
 | --- | --- | --- | --- |
 | [[SAT]] | 是 | 是 | 所以是 NP-complete |
 | TSP 的**优化**版本（求最短环游） | 是 | 否 | 不是判定问题，所以不在 NP 里 |
-| 停机问题（Halting Problem） | 是 | 否 | 不可判定，更不在 NP 里 |
+| [[Halting Problem|停机问题]] | 是 | 否 | 不可判定，更不在 NP 里 |
 | 排序 | 否（除非 P = NP） | 是 | 在 P 里 |
 
 ## 怎么证明 NP-hard

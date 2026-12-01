@@ -44,6 +44,7 @@ flowchart LR
 ## Connections
 - [[Class P]]
 - [[Pseudo-Polynomial Time]]
+- [[Running Time of Number-Theoretic Algorithms]]：按比特数衡量大整数运算
 
 ## Sources
 - DPV, *Algorithms*, [Ch. 8](https://people.eecs.berkeley.edu/~vazirani/algorithms/chap8.pdf) §8.1–8.2（多项式时间与 "efficient"）

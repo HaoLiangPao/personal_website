@@ -60,6 +60,7 @@ flowchart LR
 ## Connections
 - [[Subset Sum]]、[[Polynomial Time]]
 - [[Approximation Algorithm]]：Knapsack 的 FPTAS 依赖伪多项式 DP
+- [[Modular Exponentiation]]：朴素连乘 $O(y)$ 次是指数时间，重复平方才是多项式
 
 ## Sources
 - Wikipedia: [Pseudo-polynomial time](https://en.wikipedia.org/wiki/Pseudo-polynomial_time)

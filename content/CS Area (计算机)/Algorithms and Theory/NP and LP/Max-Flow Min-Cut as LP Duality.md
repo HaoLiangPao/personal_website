@@ -48,6 +48,7 @@ $s\to a$ 容量 3，$a\to t$ 容量 2，$s\to t$ 容量 1。最大流 = 2（经�
 
 ## Connections
 - [[LP Duality]]、[[Weak and Strong Duality]]、[[Linear Programming]]
+- 组合证明和算法：[[Max-Flow Min-Cut Theorem]]、[[Ford-Fulkerson Algorithm]]（图算法部分）
 
 ## Sources
 - DPV, *Algorithms*, [Ch. 7](https://people.eecs.berkeley.edu/~vazirani/algorithms/chap7.pdf) §7.2 与 §7.4（"the dual ... to be none other than the minimum-cut"）

@@ -70,6 +70,18 @@ flowchart TD
 ```
 **时间 $O(n+m)$**：建图线性，SCC 线性（一两趟 DFS），拓扑序可以是 SCC 算法的副产品（Tarjan 按逆拓扑序产出 SCC，Kosaraju 按拓扑序产出）。
 
+## 课程版本（GR2 slide 5、9–14，截图核对过 slide 5 和 11）
+课程讲的是**一个个剥 sink SCC** 的写法，和上面"按拓扑序一次性赋值"等价：
+
+1. **简化输入**（slide 5）：有单 literal 子句 $(a_i)$ 时，令 $a_i=T$，删掉含 $a_i$ 的子句，再从其余子句里删掉 $\bar a_i$；重复，直到每个子句恰好 2 个 literal（出现空子句则不可满足）。
+2. 建蕴含图 $G$，求 [[Strongly Connected Components]]。若某个 $x_i$ 与 $\bar x_i$ 在同一个 SCC，输出"不可满足"。
+3. **Key fact**：若所有 $x_i,\bar x_i$ 都在不同 SCC，则 **$S$ 是 sink SCC ⟺ $\bar S$ 是 source SCC**（$\bar S$ 是把 $S$ 里每个 literal 取反得到的集合，靠斜对称）。
+4. 取一个 sink SCC $S$，令 $S$ 里的 literal 全为真（于是 $\bar S$ 全为假），把 $S$ 和 $\bar S$ 从图里删掉，重复直到图空。
+
+为什么不会出错：$S$ 是 sink，里面的 literal 设为真不会通过任何边"推出"假的 literal（没有出边）；$\bar S$ 是 source，里面设为假的 literal 不被任何真 literal 指向（没有入边）。所以每次删掉的部分里没有"真 → 假"的边。
+
+课程 SCC black box 的元图本来就是**按 sink → source 排列**的，所以"依次取 sink SCC"就是按它给的顺序走一遍。两种写法给出的赋值可能不同，但都是合法的满足赋值。
+
 ## 例子 2：可满足，并构造赋值
 $f=(x\lor y)(\bar x\lor y)(\bar y\lor z)$。边：$\bar x\to y,\ \bar y\to x$；$x\to y,\ \bar y\to\bar x$；$y\to z,\ \bar z\to\bar y$。
 
@@ -100,9 +112,10 @@ flowchart LR
 
 ## Connections
 - [[SAT]]、[[3SAT]]、[[2SAT vs 3SAT]]、[[Horn-SAT]]
-- 用到的图算法：强连通分量与拓扑排序（CS6515 图算法部分）
+- 用到的图算法：[[Strongly Connected Components]]、[[Topological Sort]]、[[Depth-First Search]]；总览 [[Graph Algorithms Overview]]
 
 ## Sources
+- CS6515 讲课 GR2（slide 1–14：SAT Notation … Proof of Claim (Satisfiability)）
 - Wikipedia: [2-satisfiability](https://en.wikipedia.org/wiki/2-satisfiability)（SCC 判据与赋值构造，Aspvall–Plass–Tarjan 1979；回溯版本见 Even–Itai–Shamir）
 - DPV, *Algorithms*, [Ch. 8](https://people.eecs.berkeley.edu/~vazirani/algorithms/chap8.pdf) §8.1（2SAT 在 P 里，3SAT 是 NP-complete）
 - 充分性的证明链是我按拓扑序整理的，与 Wikipedia 的论证一致但写法不同
