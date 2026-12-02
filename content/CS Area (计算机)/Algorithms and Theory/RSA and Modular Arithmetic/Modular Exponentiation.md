@@ -26,6 +26,25 @@ draft: false
 ## 朴素做法为什么不行
 连乘 $x \cdot x \cdots x$ 要 $y-1$ 次乘法，而 $y$ 最大约 $2^n$，所以是 $O(n^2 2^n)$——对输入长度是**指数**的。和 伪多项式（Pseudo-Polynomial Time） 是同一个道理：运行时间跟着数值 $y$ 走，而不是跟着位数 $n$ 走。
 
+## 朴素 vs 重复平方：同一题 $7^5 \bmod 23$
+朴素算法（课上写法）：$a_1 = x \bmod N$，$a_k = (a_{k-1}\cdot x) \bmod N$，**每轮只乘一次 $x$，立刻取模**。
+
+| 方法 | 过程 | 乘法次数 |
+| --- | --- | --- |
+| 朴素 | $7 \to 7\cdot7=49\equiv\mathbf{3} \to 3\cdot7=21 \to 21\cdot7=147\equiv9 \to 9\cdot7=63\equiv17$ | 4 |
+| 重复平方 | $7^2\equiv3,\ 7^4\equiv3^2=9,\ 7^5=7^4\cdot7=63\equiv17$（$5=4+1$） | 3（2 次平方 + 1 次乘） |
+
+两者答案都是 17。第二步的 3 就是 $7^2=49$ 对 23 取模（$49-2\cdot23=3$），不是凭空来的。
+
+| | 朴素 | 重复平方 |
+| --- | --- | --- |
+| 乘法次数 | $y-1$，约 $2^n$ | $\le 2\log y \approx 2n$ |
+| 总时间 | $O(n^2 2^n)$ | $O(n^3)$ |
+| 对 $n$ 的增长 | 指数 | 多项式 |
+| 能用于 RSA 规模吗 | 不能 | 能 |
+
+每步取模之所以合法，是因为 $(ab) \bmod N = ((a \bmod N)(b \bmod N)) \bmod N$，参见 [[Modular Arithmetic]]。
+
 ## 算法（DPV Figure 1.4 的递归写法）
 $$x^y = \begin{cases}(x^{\lfloor y/2\rfloor})^2 & y \text{ 偶数}\\ x\cdot(x^{\lfloor y/2\rfloor})^2 & y \text{ 奇数}\end{cases}$$
 ```
